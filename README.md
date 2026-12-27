@@ -136,6 +136,8 @@ As cores vão de 0 a 31 (`motor/paleta.js`). Os índices 32 a 63 ficam livres pa
 
 **Habilidades e famas** (`rolo/talentos.js`). Quatro árvores (Graxa, Volante, Lábia, Rua) de seis nós, com experiência pelo que você faz, e cinco famas ruins que pegam e saem. `observa()` roda a cada salvamento.
 
+**Copas** (`rolo/copas.js`): sete copas de três etapas, com regra de entrada e pontos. **Swap e acerto** (`rolo/swap.js`): motor, câmbio, tração e regulagem. **História** (`rolo/historia.js`): cenas e escolhas em `CENAS`. **Dificuldade**: `dificuldade()` em `regras.js`, conforme o imposto. **Com os amigos**: [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
+
 ## Decisões
 
 - **27/12/2026:** a Steam fica para depois. Por ora o jogo é feito e testado no navegador. Antes de retomar, falta registrar com que ferramenta e licença as folhas de arte foram feitas.

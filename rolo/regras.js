@@ -3,6 +3,7 @@ import * as M from './memes.js';
 
 import { MARCAS, marcaDe, fregues } from './marcas.js';
 import * as T from './talentos.js';
+import { efeito, gastaMotor, valeSwap, OPCOES } from './swap.js';
 export const MODELOS = {
   h1: { nome: 'Caixote 86', preco: 9000, pot: 2.4, ader: 2.5 }, c4: { nome: 'Contador 88', preco: 11000, pot: 3, ader: 2.6 },
   h3: { nome: 'Bolinha', preco: 14000, pot: 2.2, ader: 3.4 }, lig: { nome: 'Ligeiro Frete', preco: 15000, pot: 2.6, ader: 2.8, frete: 1.6 },
@@ -83,7 +84,7 @@ export const pintura = c => red(MODELOS[c.m].preco * .015 + 600);
 
 /* ---------- jogo salvo ---------- */
 /** Aumente quando o formato mudar, e ensine migra() a completar os jogos antigos. */
-export const VERSAO = 8;
+export const VERSAO = 9;
 export function migra(g) {
   if (!g || typeof g !== 'object' || !Array.isArray(g.carros)) return null; if ((g.v || 1) > VERSAO) return { futuro: true, v: g.v };
   const base = { dinheiro: 0, dia: 1, hora: 0, rep: 50, vagas: 3, anuncios: [], propostas: [], metas: {}, vitorias: { arrancada: 0, circuito: 0, touge: 0, borrachao: 0, som: 0, drift: 0 }, usado: null, prox: 1, vendas: 0, lucro: 0, escapou: 0, caiu: 0, tut: false, ...EXTRA() }; g = { ...base, ...g, v: VERSAO, vitorias: { ...base.vitorias, ...g.vitorias } };
@@ -91,7 +92,7 @@ export function migra(g) {
 }
 
 /** Campos do modo história, dos impostos e dos trabalhos. */
-const EXTRA = () => ({ modo: 'livre', imposto: false, contas: [], hist: null, honra: 50, placas: 0, nota: 4.5, corridas: 0, trab: { dia: 0, n: {} }, servicos: 0, provas: 0, noite: { dia: 0, n: 0, procurado: 0, fugas: 0, vit: {} }, sono: 0, viradas: 0, tal: T.novoTal(), marcas: {}, multado: 0 });
+const EXTRA = () => ({ modo: 'livre', imposto: false, contas: [], hist: null, honra: 50, placas: 0, nota: 4.5, corridas: 0, trab: { dia: 0, n: {} }, servicos: 0, provas: 0, noite: { dia: 0, n: 0, procurado: 0, fugas: 0, vit: {} }, sono: 0, viradas: 0, copa: null, copas: {}, tal: T.novoTal(), marcas: {}, multado: 0 });
 /** guiado: começa com um anúncio honesto e simples, para o tutorial. */
 export function novoJogo(rng, guiado = false) { const g = { v: VERSAO, tut: guiado, dinheiro: 12000, dia: 1, hora: 0, rep: 50, carros: [], vagas: 3, anuncios: [], propostas: [], metas: {}, vitorias: { arrancada: 0, circuito: 0, touge: 0, borrachao: 0, som: 0, drift: 0 }, usado: null, prox: 1, vendas: 0, lucro: 0, escapou: 0, caiu: 0, ...EXTRA() }; if (guiado) g.anuncios.push(anuncioGuia(g, rng)); geraAnuncios(g, rng); return g; }
 function anuncioGuia(g, rng) {
@@ -109,7 +110,7 @@ export const PARTES = { f: ['Frente amassada', .05, 250], l: ['Laterais riscadas
 export const usoDe = c => c.uso ??= { f: 0, l: 0, t: 0, pneu: 0, freio: 0, susp: 0, motor: 0 };
 const VAZIO = { f: 0, l: 0, t: 0, pneu: 0, freio: 0, susp: 0, motor: 0 };
 /** Soma desgaste: {f: 12, pneu: 3}. O que chega a 100 vira defeito de verdade. Devolve os defeitos novos. */
-export function desgasta(c, mais) { const u = usoDe(c), novos = [], g = meu(c), poupa = k => !g ? 1 : (k === 'pneu' || k === 'freio') && T.tem(g, 'v1') ? .8 : 'flt'.includes(k) && T.tem(g, 'v5') ? .65 : (k === 'motor' || k === 'susp') && T.tem(g, 'g6') ? .75 : 1; for (const k in mais) { u[k] = Math.min(100, u[k] + Math.max(0, mais[k]) * poupa(k)); const d = PARTES[k][3]; if (d && u[k] >= 100 && !c.defeitos.includes(d)) { c.defeitos.push(d); c.sabe?.push(d); u[k] = 0; novos.push(d); } } return novos; }
+export function desgasta(c, mais) { const u = usoDe(c), novos = [], g = meu(c), poupa = k => !g ? 1 : (k === 'pneu' || k === 'freio') && T.tem(g, 'v1') ? .8 : 'flt'.includes(k) && T.tem(g, 'v5') ? .65 : (k === 'motor' || k === 'susp') && T.tem(g, 'g6') ? .75 : 1, usa = k => (k === 'motor' ? gastaMotor(c) : k === 'susp' && c.acerto?.susp > 0 ? 1.3 : k === 'pneu' && c.acerto?.pneu < 0 ? 1.25 : 1); for (const k in mais) { u[k] = Math.min(100, u[k] + Math.max(0, mais[k]) * poupa(k) * usa(k)); const d = PARTES[k][3]; if (d && u[k] >= 100 && !c.defeitos.includes(d)) { c.defeitos.push(d); c.sabe?.push(d); u[k] = 0; novos.push(d); } } return novos; }
 /** Batida com força de 0 (encostou) a 3 (em cheio), pelo ângulo em que o golpe chegou: 0 = de frente, PI = por trás. */
 export function batida(c, forca, angulo = 0) { const a = Math.abs(Math.atan2(Math.sin(angulo), Math.cos(angulo))), zona = a < .8 ? 'f' : a > 2.35 ? 't' : 'l', q = forca * forca * 2.8 + forca * 1.2; const novos = desgasta(c, { [zona]: q, ...(zona !== 't' && forca > 1.4 ? { susp: q * .35 } : {}), ...(zona === 'f' && forca > 2 ? { motor: q * .3 } : {}) }); return { zona, novos }; }
 export const precoParte = (c, k) => { const u = (c.uso || VAZIO)[k]; return u < 1 ? 0 : red(Math.max(30, (MODELOS[c.m].preco * PARTES[k][1] + PARTES[k][2]) * u / 100 * taxaOficina(c)), 10); };
@@ -121,14 +122,14 @@ export function relatorio(c, antes) { const u = usoDe(c), pior = Object.keys(PAR
 export function valor(c, soSabidos = false) {
   const p = MODELOS[c.m].preco, df = c.defeitos.filter(d => !soSabidos || c.sabe.includes(d)), k = Math.max(.12, 1 - df.reduce((t, d) => t + DEFEITOS[d].perda, 0)), doc = !soSabidos || c.sabe.includes('doc');
   const u = c.uso || VAZIO, gasto = 1 - (u.f + u.l + u.t) / 300 * .22 - (u.pneu + u.freio + u.susp + u.motor) / 400 * .12;
-  return Math.max(500, p * (1.06 - (soSabidos ? c.km : c.kmReal || c.km) / 1.6e6) * (c.kmReal && !soSabidos ? .85 : 1) * gasto * k * (doc && c.doc.leilao ? .8 : 1) * (c.doc.rodar ? .5 : 1) * (c.reliquia ? 1.25 : 1) - (doc ? c.doc.multas : 0) + c.pecas.reduce((t, q) => t + PECAS[q].preco * .7, 0));
+  return Math.max(500, p * (1.06 - (soSabidos ? c.km : c.kmReal || c.km) / 1.6e6) * (c.kmReal && !soSabidos ? .85 : 1) * gasto * k * (doc && c.doc.leilao ? .8 : 1) * (c.doc.rodar ? .5 : 1) * (c.reliquia ? 1.25 : 1) * (c.doc.alterado ? .9 : 1) + valeSwap(c) - (doc ? c.doc.multas : 0) + c.pecas.reduce((t, q) => t + PECAS[q].preco * .7, 0));
 }
 /** O carro do vô (modo história) sai pelo preço da peça. */
 export const conserto = (c, d) => red((MODELOS[c.m].preco * DEFEITOS[d].custo + DEFEITOS[d].fixo) * taxaOficina(c) * (c.avo ? .35 : 1), 50);
 /** cru = true: só o carro, sem a mão do dono. */
 export function ficha(c, cru = false) {
-  const m = MODELOS[c.m]; let pot = m.pot, ader = m.ader, nos = 0, som = 1, carga = 1; for (const q of c.pecas) { som += PECAS[q].som || 0; carga += PECAS[q].carga || 0; pot += PECAS[q].pot || 0; ader += PECAS[q].ader || 0; nos += PECAS[q].nos || 0; }
-  const u = c.uso || VAZIO; pot *= 1 - u.motor * .0015 - u.f * .0005; ader *= 1 - u.pneu * .0022 - u.susp * .001 - u.freio * .0006; const d = c.defeitos; if (d.includes('motor')) pot *= .65; if (d.includes('cambio')) pot *= .85; if (d.includes('lataria')) pot *= .9; if (d.includes('pneu')) ader *= .7; if (d.includes('freio')) ader *= .85; if (d.includes('chassi')) ader *= .75; if (d.includes('eletrica')) carga *= .6; const g = cru ? null : meu(c); if (g) { const t = (k, v) => T.tem(g, k) ? v : 0; pot *= 1 + t('g6', .04) + t('v2', .04) + t('v6', .05); ader *= 1 + t('v3', .05) + t('v6', .06) - (T.temFama(g, 'rodadura') ? .06 : 0); } return { pot: Math.max(1, pot), ader: Math.max(1, ader), nos, som, carga };
+  const m = MODELOS[c.m], sw = efeito(c, m.pot); let pot = sw.pot, ader = m.ader + sw.ader, nos = 0, som = 1, carga = 1; for (const q of c.pecas) { som += PECAS[q].som || 0; carga += PECAS[q].carga || 0; pot += PECAS[q].pot || 0; ader += PECAS[q].ader || 0; nos += PECAS[q].nos || 0; }
+  const u = c.uso || VAZIO; pot *= 1 - u.motor * .0015 - u.f * .0005; ader *= 1 - u.pneu * .0022 - u.susp * .001 - u.freio * .0006; const d = c.defeitos; if (d.includes('motor')) pot *= .65; if (d.includes('cambio')) pot *= .85; if (d.includes('lataria')) pot *= .9; if (d.includes('pneu')) ader *= .7; if (d.includes('freio')) ader *= .85; if (d.includes('chassi')) ader *= .75; if (d.includes('eletrica')) carga *= .6; const g = cru ? null : meu(c); if (g) { const t = (k, v) => T.tem(g, k) ? v : 0; pot *= 1 + t('g6', .04) + t('v2', .04) + t('v6', .05); ader *= 1 + t('v3', .05) + t('v6', .06) - (T.temFama(g, 'rodadura') ? .06 : 0); } return { pot: Math.max(1, pot), ader: Math.max(1, ader), nos: sw.semNos ? 0 : nos, som, carga, tracao: sw.tracao, rel: sw.rel, auto: sw.auto };
 }
 export const anda = c => !c.preso && !c.sucata;
 /** Com duas peças ou mais, estes modelos ganham o visual de carro preparado. */
@@ -140,7 +141,7 @@ export const foto = c => c.sucata || (preparado(c) ? c.m === 'alv' ? 'tunado' : 
 export function geraAnuncio(g, rng) {
   const teto = Math.max(16000, g.dinheiro * 1.5 + g.carros.reduce((t, c) => t + valor(c), 0) * .4), ids = POR_PRECO, ok = ids.filter(m => MODELOS[m].preco < teto), m = rng.chance(.12) ? rng.pick(ids) : rng.pick(ok.slice(-14)), q = rng.next();
   // Quatro perfis. O golpe do sinal não tem carro; o do documento tem carro com problema na Justiça.
-  const tipo = q < .46 ? 'honesto' : q < .74 ? 'esperto' : q < .87 ? 'sinal' : 'documento', c = criaCarro(g, rng, m, { defeitos: tipo === 'honesto' ? rng.int(0, 2) : tipo === 'esperto' ? rng.int(2, 3) : rng.int(0, 1) });
+  const gp = dificuldade(g).golpe, tipo = q < .46 - gp ? 'honesto' : q < .74 - gp * .8 ? 'esperto' : q < .87 - gp * .4 ? 'sinal' : 'documento', c = criaCarro(g, rng, m, { defeitos: tipo === 'honesto' ? rng.int(0, 2) : tipo === 'esperto' ? rng.int(2, 3) : rng.int(0, 1) });
   if (tipo === 'documento') { if (rng.chance(.5)) c.doc.roubado = true; else { c.doc.multas = red(MODELOS[m].preco * rng.range(.12, .3)); c.doc.leilao = rng.chance(.6); } } else if (rng.chance(.12)) c.doc.multas = red(rng.range(200, 900));
   const selo = escolheSelo(tipo, c, rng); if (selo) aplicaSelo(selo, tipo, c, rng);
   const cara = tipo === 'honesto' ? rng.pick(HONESTOS) : tipo === 'esperto' ? rng.pick(ESPERTOS) : rng.pick([...MALANDROS, 'vend_comum']), pressa = cara === 'vend_aflito';
@@ -216,16 +217,26 @@ export const contasDe = (g, c) => g.contas.filter(k => k.carro === c.id);
 /** Parou na blitz: com conta vencida, o carro vai para o pátio. */
 /** Carro só pra rodar: chance de cair na blitz a cada saída, e quanto custa voltar para a lei. */
 export const RODAR = .22, regulariza = c => red(MODELOS[c.m].preco * .24 + 700, 50);
-export function blitz(g, c, rng) { if (c.doc.rodar && rng.chance(RODAR)) { c.preso = true; c.patio = g.dia; return 'rodar'; } if (!g.imposto || !g.contas.some(k => k.carro === c.id && k.atraso) || !rng.chance(.4)) return false; c.preso = true; c.patio = g.dia; return true; }
+export function blitz(g, c, rng) { if (c.doc.rodar && rng.chance(RODAR)) { c.preso = true; c.patio = g.dia; return 'rodar'; } if (g.imposto && c.doc.alterado && rng.chance(.1)) { c.preso = true; c.patio = g.dia; return 'swap'; } if (!g.imposto || !g.contas.some(k => k.carro === c.id && k.atraso) || !rng.chance(.4)) return false; c.preso = true; c.patio = g.dia; return true; }
 /** Guincho, mais uma diária por dia parado (até 10), mais a multa que ficou devendo. */
 export const DIARIA = 80, diaria = (g, c) => PATIO + DIARIA * Math.min(10, Math.max(0, g.dia - (c.patio ?? g.dia))) + (c.infracao || 0);
-export const resgate = (g, c) => diaria(g, c) + (c.doc.rodar ? regulariza(c) : 0) + contasDe(g, c).filter(k => k.atraso).reduce((t, k) => t + k.v, 0);
-export function resgata(g, c) { const v = resgate(g, c); if (g.dinheiro < v) return false; g.dinheiro -= v; g.contas = g.contas.filter(k => !(k.carro === c.id && k.atraso)); c.preso = false; delete c.doc.rodar; delete c.patio; delete c.infracao; return true; }
+export const resgate = (g, c) => diaria(g, c) + (c.doc.rodar ? regulariza(c) : 0) + (c.doc.alterado ? homologa(c) : 0) + contasDe(g, c).filter(k => k.atraso).reduce((t, k) => t + k.v, 0);
+export function resgata(g, c) { const v = resgate(g, c); if (g.dinheiro < v) return false; g.dinheiro -= v; g.contas = g.contas.filter(k => !(k.carro === c.id && k.atraso)); c.preso = false; delete c.doc.rodar; delete c.doc.alterado; delete c.patio; delete c.infracao; return true; }
 function impostos(g, n) {
   if (!g.imposto) return; g.contas = g.contas.filter(k => g.carros.some(c => c.id === k.carro));
   for (const k of g.contas) if (!k.atraso && g.dia > k.vence) { k.atraso = true; k.v = red(k.v * 1.2, 10); n.push({ cara: 'policial', quadro: 'alerta', texto: `${k.t} do ${MODELOS[g.carros.find(c => c.id === k.carro).m].nome} venceu: agora são ${reais(k.v)}. Rodando assim, a blitz leva o carro.` }); }
   if (g.dia % CICLO === 0 && g.carros.length) { let t = 0; for (const c of g.carros) { const a = ipvaDe(c); conta(g, c, 'IPVA', a); conta(g, c, 'Licenciamento', LICENCA); t += a + LICENCA; } n.push({ cara: 'mec_prancheta', quadro: 'contrato', texto: `Chegaram os impostos dos carros: ${reais(t)} no total. Pague em Contas, no celular, em até 6 dias.` }); }
 }
+
+/* ---------- swap ---------- */
+/** Monta o motor, câmbio ou tração. Com imposto, o carro fica com documento irregular até homologar. Relíquia mexida deixa de ser relíquia. */
+export function trocaSwap(g, c, tipo, k) { (c.swap ??= {}); if (k) c.swap[tipo] = k; else delete c.swap[tipo]; if (tipo === 'motor' && usoDe(c)) { c.uso.motor = 0; c.defeitos = c.defeitos.filter(d => d !== 'motor' && d !== 'vaza'); } if (tipo === 'cambio') c.defeitos = c.defeitos.filter(d => d !== 'cambio'); if (g.imposto && tipo !== 'cambio') c.doc.alterado = true; if (!Object.keys(c.swap).length) delete c.doc.alterado; const perdeu = !!c.reliquia; delete c.reliquia; return perdeu; }
+export const precoSwap = (c, tipo, k) => red((k ? OPCOES[tipo][k].preco : 1200) * (T.tem(dono, 'g5') ? .85 : 1), 50);
+export const homologa = c => red(MODELOS[c.m].preco * .03 + 600, 50);
+
+/* ---------- dificuldade ---------- */
+/** Com imposto: mais conta, mais golpe e rival melhor, mas os prêmios compensam. Sem imposto: mais tranquilo. */
+export const dificuldade = g => g?.imposto ? { nome: 'Difícil', premio: 1.2, rival: 1.02, golpe: .04, parcela: 1 } : { nome: 'Normal', premio: 1, rival: .97, golpe: -.06, parcela: .8 };
 
 /* ---------- madrugada e polícia ---------- */
 export const NOITE_MAX = 3, VIRADA = 2;
@@ -282,4 +293,4 @@ export function dorme(g, rng) {
   if (g.tut && !g.propostas.length) { const c = g.carros.find(o => o.venda); if (c) g.propostas.push({ id: g.prox++, carro: c.id, tipo: 'normal', valor: red(Math.max(c.pago + 900, Math.min(c.venda, valor(c, true)))), cara: 'comprador_dinheiro', texto: 'Tá disponível? Gostei, pago isso.' }); }
   if (g.propostas.length) n.push({ cara: 'comprador_dinheiro', texto: `Você tem ${g.propostas.length} ${g.propostas.length > 1 ? 'propostas' : 'proposta'} de compra no celular.` }); return n;
 }
-export const METAS = [['compra', 'Comprar o primeiro carro'], ['lucro', 'Vender com lucro'], ['golpe', 'Escapar de um golpe'], ['sucata', 'Restaurar uma sucata do leilão'], ['arrancada', 'Vencer uma arrancada'], ['circuito', 'Vencer no circuito'], ['touge', 'Vencer um duelo na serra'], ['borrachao', 'Vencer um borrachão'], ['drift', 'Vencer uma competição de drift'], ['som', 'Vencer um campeonato de som'], ['racha', 'Vencer um racha da madrugada'], ['fuga', 'Despistar a polícia'], ['cem', 'Juntar R$ 100.000'], ['gp', 'Vencer o Grande Prêmio']];
+export const METAS = [['compra', 'Comprar o primeiro carro'], ['lucro', 'Vender com lucro'], ['golpe', 'Escapar de um golpe'], ['sucata', 'Restaurar uma sucata do leilão'], ['arrancada', 'Vencer uma arrancada'], ['circuito', 'Vencer no circuito'], ['touge', 'Vencer um duelo na serra'], ['borrachao', 'Vencer um borrachão'], ['drift', 'Vencer uma competição de drift'], ['som', 'Vencer um campeonato de som'], ['racha', 'Vencer um racha da madrugada'], ['fuga', 'Despistar a polícia'], ['cem', 'Juntar R$ 100.000'], ['copa', 'Vencer uma copa'], ['swap', 'Fazer um swap'], ['gp', 'Vencer o Grande Prêmio']];
