@@ -131,7 +131,7 @@ test('Rolo: todo carro tem foto, lado, traseira e ângulos, com qualquer tinta e
   const { d } = abre(); for (const m of Object.keys(Ro.MODELOS)) for (const [cor, pecas] of [[null, []], ['azul', ['p_aerofolio', 'p_slick', 'p_rebaixa']]]) { const c = { m, cor, pecas, defeitos: [] }; for (const v of ['foto', 'lado', 'tras']) { const i = d.visual.imagem(c, v); assert.ok(i.w > 30 && i.h > 20, m + v); } for (const a of [0, 2, 5]) { const q = d.visual.deCima(c, a); assert.ok(q.px.some(x => x !== G.CLEAR), m); assert.ok(q.ax > 0); } assert.ok(d.visual.atravessado(c, .6).w > 30); } assert.ok(NOVOS.every(m => Ro.MODELOS[m]));
 });
 test('Rolo: dez anúncios por dia, sem repetir demais, e as peças de som aumentam a ficha', () => {
-  const g = Ro.novoJogo(new G.Rng(4)); assert.equal(g.anuncios.length, 10); assert.ok(new Set(g.anuncios.map(a => a.carro.m)).size >= 8); const c = { m: 'h1', pecas: [], defeitos: [] }, s0 = Ro.ficha(c).som; c.pecas.push('p_sub'); assert.ok(Ro.ficha(c).som > s0);
+  const g = Ro.novoJogo(new G.Rng(4)); assert.equal(g.anuncios.length, Ro.ANUNCIOS); assert.ok(new Set(g.anuncios.map(a => a.carro.m)).size >= 8); const c = { m: 'h1', pecas: [], defeitos: [] }, s0 = Ro.ficha(c).som; c.pecas.push('p_sub'); assert.ok(Ro.ficha(c).som > s0);
 });
 test('Rolo: jogo da versão 2 ganha as modalidades novas', () => { const g = Ro.migra({ v: 2, carros: [], anuncios: [], vitorias: { arrancada: 3, circuito: 1 } }); assert.deepEqual(g.vitorias, { arrancada: 3, circuito: 1, touge: 0, borrachao: 0, som: 0, drift: 0 }); });
 test('Rolo: as seis modalidades vão da entrada ao prêmio, em pé e deitadas, e jogar bem ganha', () => {
@@ -281,3 +281,9 @@ test('Rolo: desafio: quem anda melhor vence a gravação do outro, nos dois sent
   for (const [m, q] of [['a', 'arrancada'], ['t', 'touge']]) { const bom = corre(q, 1, {}), ruim = corre(q, .5, {}); assert.ok(bom.t < ruim.t, q + bom.t + ' ' + ruim.t); const cod = r => De.decodifica(De.codifica({ modo: m, semente: 77, carro: carro(), nome: 'a', tempo: r.t, fita: r.fita })); assert.ok(corre(q, 1, cod(ruim)).ganhou, q); assert.ok(!corre(q, .5, cod(bom)).ganhou, q); assert.ok(De.codifica({ modo: m, semente: 77, carro: carro(), nome: 'a', tempo: bom.t, fita: bom.fita }).length < 400); }
 });
 test('Rolo: criar código, colar e aceitar pelas telas', () => { const { E, d } = abre(); E.enter(d.comAmigos()); passa(E, 2); toque(E, d, z => z.y === 298); pilota(E, 'arrancada', 1, 20000); toque(E, d, z => z.y === 260); toque(E, d, z => z.y === 344); assert.equal(E.scene.tipo, 'amigos'); toque(E, d, z => z.y === 340); assert.equal(E.scene.tipo, 'recebe'); toque(E, d, z => z.y === 260); pilota(E, 'arrancada', 1, 20000); E.render(); assert.equal(E.scene.tipo, 'placar'); });
+
+test('Rolo: no circuito os rivais também batem, rodam no óleo e derrubam cone', async () => {
+  const { dirigir } = await import('../rolo/corridas.js'); let bateu = 0, desviou = 0, cones = 0;
+  for (const s of [3, 8, 21, 40]) { const { E, d } = abre(); const c = { m: 'c5', pecas: [], defeitos: [], sabe: [] }; E.enter(dirigir(E, { modo: 'circuito', carro: c, nivel: 1, semente: s, get: d.pega, ui: d.ui, op: {}, visual: d.visual, fim: () => ({}) })); const cn = E.scene; pilota(E, 'circuito', 1, 9000, () => {}); for (const o of cn.rivais) { bateu += o.bateu?.size || 0; desviou += o.viu?.size || 0; } cones += cn.coisas.filter(q => q.tag === 'cone' && q.dead).length; }
+  assert.ok(bateu > 0 && desviou > bateu * 2, `bateu ${bateu} viu ${desviou}`); assert.ok(cones > 0);
+});

@@ -164,7 +164,9 @@ function aplicaSelo(selo, tipo, c, rng) {
     if (selo === 'reliquia') { c.kmReal = c.km + rng.int(90, 180) * 1000; c.km = rng.int(14, 40) * 1000; }
   }
 }
-export function geraAnuncios(g, rng) { g.anuncios = g.anuncios.filter(a => --a.dias > 0); while (g.anuncios.length < 10) { let a, n = 0; do a = geraAnuncio(g, rng); while (n++ < 14 && g.anuncios.some(o => o.carro.m === a.carro.m)); g.anuncios.push(a); } }
+/** Quantos anúncios ficam no ar: cinco páginas de cinco. */
+export const ANUNCIOS = 25;
+export function geraAnuncios(g, rng) { g.anuncios = g.anuncios.filter(a => --a.dias > 0); while (g.anuncios.length < ANUNCIOS) { let a, n = 0; do a = geraAnuncio(g, rng); while (n++ < 14 && g.anuncios.some(o => o.carro.m === a.carro.m)); g.anuncios.push(a); } }
 
 /** Monta o texto do anúncio com os memes. Honesto conta o defeito; esperto disfarça um deles (é a pista). */
 function descreve(tipo, c, pressa, rng, selo) {
