@@ -1,0 +1,13 @@
+{
+  "name": "rei-do-rolo",
+  "version": "0.3.0",
+  "description": "Rei do Rolo: simulador de compra e venda de carros com corrida, feito no motor Goiaba",
+  "type": "module",
+  "main": "motor/index.js",
+  "scripts": {
+    "start": "python -m http.server 8000",
+    "test": "node --test testes/motor.test.mjs"
+  },
+  "private": true,
+  "license": "UNLICENSED"
+}

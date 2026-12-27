@@ -1,0 +1,252 @@
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import * as Pa from '../rolo/passageiros.js';
+import assert from 'node:assert/strict';
+import * as G from '../motor/index.js';
+import { parseTrack, freq } from '../motor/som.js';
+import { EXEMPLOS } from '../jogos/exemplos.js';
+import { novo } from './ver.mjs';
+import { jogaTatu } from './tatu.mjs';
+import vaga from '../jogos/vagalume.js';
+import { correRolima, saiDoCasarao } from './robos.mjs';
+import gruta, { cava } from '../jogos/gruta.js';
+
+const mapa = rows => new G.TileMap({ rows, legend: { '#': { solid: true }, '=': { oneway: true } } });
+const corpo = o => ({ x: 0, y: 0, w: 10, h: 10, vx: 0, vy: 0, ...o });
+
+test('corpo cai e para no chão', () => {
+  const m = mapa(['...', '...', '###']), b = corpo({ x: 16 });
+  for (let i = 0; i < 60; i++) { b.vy += .3; m.move(b); }
+  assert.equal(b.y, 22); assert.ok(b.ground);
+});
+test('parede segura até corpo muito rápido', () => {
+  const m = mapa(['....#...']), b = corpo({ vx: 60 }); m.move(b); assert.equal(b.x, 54); assert.equal(b.wall, 1);
+});
+test('tábua deixa subir e segura na descida', () => {
+  const m = mapa(['..', '==', '..']), b = corpo({ y: 36, vy: -8 });
+  for (let i = 0; i < 4; i++) { b.vy = -8; m.move(b); } assert.ok(b.y < 7);
+  b.vy = 0; for (let i = 0; i < 30; i++) { b.vy += .3; m.move(b); } assert.equal(b.y, 6);
+});
+test('sprite em texto, espelho e recorte na borda', () => {
+  const i = G.Surface.art('12\n.3'), s = new G.Surface(4, 4, 0);
+  s.sprite(i, 0, 0, { flipX: true }); assert.deepEqual([s.pget(0, 0), s.pget(1, 0), s.pget(0, 1)], [2, 1, 3]);
+  s.sprite(i, -1, -1); assert.equal(s.pget(0, 0), 3); s.sprite(i, 99, 99);
+});
+test('sorteio repete com a mesma semente', () => { const a = new G.Rng(5), b = new G.Rng(5); for (let i = 0; i < 9; i++) assert.equal(a.next(), b.next()); });
+test('roteiro espera os quadros pedidos', () => {
+  const w = new G.World(), l = []; let q = 0; w.run(function* () { l.push(q); yield 10; l.push(q); }); for (; q < 20; q++) w.update(); assert.deepEqual(l, [0, 10]);
+});
+test('notas e afinação', () => {
+  assert.equal(freq('A4'), 440); assert.deepEqual(parseTrack('C4 - . E4'), { notes: [{ at: 0, len: 2, n: 'C4' }, { at: 3, len: 1, n: 'E4' }], steps: 4 });
+});
+test('Tatu Bolota tem saída', () => { for (const s of [1, 2, 3]) assert.ok(jogaTatu(s).ok); });
+test('Vaga-lume roda 3 minutos com tiros sem falhar', () => {
+  const E = novo(vaga); for (let i = 0; i < 10800; i++) { if (i % 2) E.input.press('a', true); else E.input.press('a', false); E.tick(); if (E.scene.p) E.scene.p.hp = 4; if (i % 50 === 0) E.render(); }
+});
+test('Gruta Funda: a escada sempre é alcançável', () => { for (let n = 1; n <= 60; n++) assert.ok(cava(n).passos > 9, 'andar ' + n); novo(gruta).render(); });
+test('Rolimã chega ao fim e Casarão tem saída', () => { assert.ok(correRolima().ok); assert.ok(saiDoCasarao().ok); });
+
+/* folhas de sprites */
+const rgba = (w, h, f) => { const d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = f(x, y); if (c) d.set([...c, 255].slice(0, 4), (y * w + x) * 4); } return { width: w, height: h, data: d }; };
+const R = [201, 33, 47], A = [12, 130, 240];
+test('folha em grade: margem, espaço, cores exatas e sobra vazia', () => {
+  const p = new G.Palette(), im = rgba(1 + 3 * 9, 1 + 2 * 9, (x, y) => { const q = (x - 1) / 9 | 0, l = (y - 1) / 9 | 0; return (x - 1) % 9 < 8 && (y - 1) % 9 < 8 && x && y && !(q === 2 && l === 1) ? (l ? A : R) : null; });
+  const s = G.Sheet.from(im, { w: 8, h: 8, margin: 1, spacing: 1, anims: { pula: { frames: '2-0', fps: 30, loop: false } } }, p);
+  assert.equal(s.frames.length, 6); assert.deepEqual(s.rows, [[0, 1, 2], [3, 4]]); assert.deepEqual(p.rgb[s.frames[0].px[0]], R); assert.deepEqual(p.rgb[s.frames[3].px[63]], A); assert.deepEqual(s.anims.pula.frames, [2, 1, 0]);
+  const a = s.play('pula'); for (let i = 0; i < 20; i++) a.update(); assert.ok(a.done); assert.equal(a.img, s.frames[0]); assert.throws(() => a.play('voa'), /linha1/);
+});
+test('folha automática: acha desenhos soltos, tira o fundo e alinha os pés', () => {
+  const s = G.Sheet.from(rgba(40, 30, (x, y) => x >= 3 && x < 9 && y >= 2 && y < 12 ? R : x >= 20 && x < 24 && y >= 6 && y < 12 ? A : x > 10 && x < 15 && y > 18 && y < 25 ? R : [255, 0, 255]), { key: 'corner' }, new G.Palette());
+  assert.deepEqual(s.rows, [[0, 1], [2]]); assert.equal(s.w, 6); assert.equal(s.h, 10); assert.equal(s.frames[1].pget(2, 9), s.frames[1].px[9 * 6 + 1]); assert.equal(s.frames[1].pget(2, 0), G.CLEAR);
+});
+test('folha ampliada volta ao tamanho original', () => {
+  const s = G.Sheet.from(rgba(64, 32, (x, y) => (x >> 2) + (y >> 2) & 1 ? R : A), { w: 32, h: 32, reduce: 4 }, new G.Palette()); assert.equal(s.frames.length, 2); assert.equal(s.w, 8); assert.notEqual(s.frames[0].px[0], s.frames[0].px[1]);
+});
+test('imagem com milhares de cores cabe na paleta, e as sombras acompanham', () => {
+  const p = new G.Palette(), im = rgba(64, 64, (x, y) => [x * 4, y * 4, (x * y) % 256]), a = G.Sheet.from(im, { w: 32, h: 32 }, p); assert.ok(a.colors <= 96 && a.colors > 60); assert.ok(a.originalColors > 3000);
+  for (let i = 0; i < 4; i++) G.Sheet.from(rgba(64, 64, (x, y) => [x * 4, 255 - y * 4, i * 60]), { w: 64, h: 64 }, p); assert.ok(p.extra.size <= 191); assert.equal(p.shade[0][70], 0); assert.ok(p.shade[2][70] < 255);
+  assert.ok(G.Sheet.from(im, { w: 32, h: 32, colors: 'goiaba' }, new G.Palette()).image.px.every(c => c < 32)); p.free(); assert.equal(p.room, 191);
+});
+test('JSON do Aseprite: quadro aparado, tempos e pingue-pongue', () => {
+  const f = (x, extra) => ({ frame: { x, y: 0, w: 4, h: 4 }, duration: 100, ...extra }), json = { frames: { 'a 0.ase': f(0), 'a 1.ase': f(4, { trimmed: true, spriteSourceSize: { x: 2, y: 3, w: 4, h: 4 }, sourceSize: { w: 8, h: 8 } }), 'a 2.ase': f(8) }, meta: { frameTags: [{ name: 'gira', from: 0, to: 2, direction: 'pingpong' }] } };
+  const s = G.Sheet.from(rgba(12, 4, () => R), { json }, new G.Palette()); assert.deepEqual(s.anims.gira.frames, [0, 1, 2, 1]); assert.equal(s.anims.gira.fps, 10); assert.equal(s.frames[1].w, 8); assert.equal(s.frames[1].pget(1, 3), G.CLEAR); assert.notEqual(s.frames[1].pget(2, 3), G.CLEAR);
+});
+test('TexturePacker: quadro deitado volta a ficar em pé, nomes viram animação', () => {
+  // original 2×3 com um pixel azul no topo à esquerda; guardado girado 90° no sentido horário (3×2)
+  const s = G.Sheet.from(rgba(3, 2, (x, y) => x === 2 && y === 0 ? A : R), { json: { frames: { 'corre_01.png': { frame: { x: 0, y: 0, w: 2, h: 3 }, rotated: true, trimmed: false, spriteSourceSize: { x: 0, y: 0, w: 2, h: 3 }, sourceSize: { w: 2, h: 3 } } } } }, new G.Palette());
+  assert.equal(s.w, 2); assert.equal(s.h, 3); assert.notEqual(s.frames[0].pget(0, 0), s.frames[0].pget(1, 0)); assert.equal(s.frames[0].pget(1, 0), s.frames[0].pget(1, 2)); assert.deepEqual(s.anims.corre.frames, [0]);
+});
+test('jogo pode carregar de forma assíncrona; outro jogo no meio cancela', async () => {
+  let abre; const E = novo(() => new Promise(r => { abre = r; })); E.tick(); E.render(); const outra = { update() {} }; E.load(() => outra); abre({}); await new Promise(r => setTimeout(r)); assert.equal(E.scene, outra);
+});
+
+test('exemplos da oficina rodam', async () => {
+  const F = Object.getPrototypeOf(async function () {}).constructor;
+  for (const x of EXEMPLOS) {
+    const E = novo(E => { E.library.exploradora = { image: rgba(72, 66, (a, b) => a % 18 && b % 22 ? R : null), opts: { w: 18, h: 22 } }; return new F('E', 'G', '"use strict";' + x.codigo)(E, G); }); await new Promise(r => setTimeout(r, 5));
+    E.input.press('right', true); E.input.press('up', true); for (let i = 0; i < 600; i++) { if (i % 90 === 0) E.input.press('a', true); else E.input.press('a', false); E.tick(); if (i % 20 === 0) E.render(); }
+  }
+});
+
+/* Rei do Rolo */
+import * as Ro from '../rolo/regras.js';
+import { abre, passa, segueGuia } from './rolo.mjs';
+import { pilota } from './pilotos.mjs';
+test('Rolo: valor, conserto, golpe do documento e venda', () => {
+  const r = new G.Rng(3), g = Ro.novoJogo(r), c = Ro.criaCarro(g, r, 'alv'); const bom = Ro.valor(c); c.defeitos.push('motor'); assert.ok(Ro.valor(c) < bom * .8); assert.equal(Ro.valor(c, true), bom); assert.ok(Ro.conserto(c, 'motor') < bom - Ro.valor(c));
+  c.doc.roubado = true; g.carros = []; assert.ok(Ro.compra(g, { carro: c, pede: 5000 })); assert.equal(g.dinheiro, 7000); Ro.dorme(g, r); Ro.dorme(g, r); assert.equal(g.carros.length, 0); assert.equal(g.caiu, 1);
+  assert.equal(Ro.reais(1234567), 'R$ 1.234.567');
+});
+test('Rolo: a negociação nunca passa do mínimo e termina', () => { for (let s = 1; s < 80; s++) { const r = new G.Rng(s), a = Ro.novoJogo(r).anuncios[0]; for (let i = 0; i < 9 && !a.fechado && !a.irritado; i++) Ro.propoe(a, a.minimo * .8, r); assert.ok(a.irritado && a.pede >= a.minimo * .5); } });
+test('Rolo: tocar em tudo ao acaso não quebra nada', () => {
+  for (let s = 1; s <= 4; s++) { const { E, d } = abre(null, s % 2 ? {} : { w: 512, h: 288 }), r = new G.Rng(s); for (let k = 0; k < 700; k++) { const sc = E.scene; if (sc.coisas) { passa(E, 40); E.render(); continue; } if (sc.eu) { E.input.press('a', k % 9 === 0); passa(E, 6); E.input.press('a', false); continue; } E.render(); const z = d.ui.zones; if (z.length) { const q = r.pick(z); const p = d.ui.place(q); E.input.newTaps.push({ x: p.x + 3, y: p.y + 3 }); } passa(E, 30); } if (d.jogo) assert.ok(Number.isFinite(d.jogo.dinheiro)); if (s === 3) { E.resize(512, 288); E.render(); E.resize(256, 440); E.render(); } }
+});
+
+import * as Me from '../rolo/memes.js';
+test('Rolo: todo defeito tem meme, e o disfarce do vendedor é sempre de um defeito real', () => {
+  for (const d of Object.keys(Ro.DEFEITOS)) if (d !== 'lataria') assert.equal(Me.DETALHE[d].length, 2);
+  for (let s = 1; s < 60; s++) { const r = new G.Rng(s), g = Ro.novoJogo(r); for (const a of g.anuncios) { for (const p of Object.keys(Ro.PERGUNTAS)) assert.ok(Ro.resposta(a, p, r).length > 3); for (const [d, l] of Object.entries(Me.DETALHE)) for (const t of l.flat()) if (a.texto.includes(t)) assert.ok(a.carro.defeitos.includes(d), t); } }
+});
+
+test('Rolo: sinal do esperto abate na compra e some na desistência; honesto nunca pede', () => {
+  let vi = 0; for (let s = 1; s < 80; s++) { const r = new G.Rng(s), g = Ro.novoJogo(r); g.dinheiro = 1e6; for (const a of g.anuncios) { if (a.tipo === 'honesto') assert.equal(a.sinal, 0); if (a.tipo !== 'esperto' || !a.sinal) continue; vi++; assert.ok(a.sinal >= 300 && a.sinal <= 3000);
+    const antes = g.dinheiro; assert.ok(Ro.pagaSinal(g, a)); assert.ok(!Ro.pagaSinal(g, a)); if (vi % 2) { g.carros = []; assert.ok(Ro.compra(g, a)); assert.equal(antes - g.dinheiro, a.pede); } else { assert.equal(Ro.perdeSinal(g, a), a.sinal); assert.equal(Ro.falta(a), a.pede); assert.equal(antes - g.dinheiro, a.sinal); } } } assert.ok(vi > 20);
+});
+
+test('Rolo: o tutorial leva do primeiro anúncio à venda com lucro, em pé e deitado', () => {
+  for (const o of [{}, { w: 512, h: 288 }]) for (let k = 0; k < 3; k++) { const { E, d } = abre(null, o); passa(E, 5); assert.ok(segueGuia(E, d) > 0 || d.jogo.vendas); assert.equal(d.jogo.vendas, 1); assert.ok(d.jogo.dinheiro > 12000); }
+});
+test('Rolo: jogo salvo antigo migra, arquivo estragado usa o de ontem, versão futura não abre', () => {
+  const r = new G.Rng(1), g = Ro.novoJogo(r); g.dinheiro = 4321; delete g.v; delete g.tut; const disco = { rolo: JSON.stringify(g) }; abre(null, { disco }); assert.equal(JSON.parse(disco['rolo-1']).dinheiro, 4321); const m = Ro.migra(JSON.parse(disco['rolo-1'])); assert.equal(m.v, Ro.VERSAO); assert.equal(m.tut, false);
+  assert.equal(Ro.migra(null), null); assert.equal(Ro.migra({ lixo: 1 }), null); assert.ok(Ro.migra({ carros: [], v: 99 }).futuro);
+  disco['rolo-2'] = '"xx"'; disco['rolo-2-ontem'] = JSON.stringify(g); const { E, d } = abre(null, { disco }); passa(E, 3); E.render(); d.ui.zones.length; const z = d.ui.zones.filter(q => q.y === 294); assert.equal(z.length, 2);
+});
+test('Rolo: pintura muda a lataria e poupa vidro e pneu', async () => {
+  const { criaVisual, TINTAS } = await import('../rolo/visual.js'); assert.deepEqual(Object.keys(TINTAS).sort(), [...Ro.CORES].sort()); const pal = new G.Palette(), V = criaVisual(() => { const s = new G.Surface(20, 10, 10); s.rect(0, 0, 20, 3, 3); s.rect(0, 8, 20, 2, 0); return s; }, pal);
+  const i = V.imagem({ m: 'h1', pecas: [], cor: 'azul' }); assert.notEqual(i.pget(5, 5), 10); assert.equal(i.pget(5, 9), 0); assert.equal(i.pget(5, 1), 3);
+});
+
+const NOVOS = ['tax', 'per', 'pic', 'van', 'gts', 'via', 'vol', 'jip', 'con', 'dra', 'big', 'lim'];
+test('Rolo: todo carro tem foto, lado, traseira e ângulos, com qualquer tinta e peça', () => {
+  const { d } = abre(); for (const m of Object.keys(Ro.MODELOS)) for (const [cor, pecas] of [[null, []], ['azul', ['p_aerofolio', 'p_slick', 'p_rebaixa']]]) { const c = { m, cor, pecas, defeitos: [] }; for (const v of ['foto', 'lado', 'tras']) { const i = d.visual.imagem(c, v); assert.ok(i.w > 30 && i.h > 20, m + v); } for (const a of [0, 2, 5]) { const q = d.visual.deCima(c, a); assert.ok(q.px.some(x => x !== G.CLEAR), m); assert.ok(q.ax > 0); } assert.ok(d.visual.atravessado(c, .6).w > 30); } assert.ok(NOVOS.every(m => Ro.MODELOS[m]));
+});
+test('Rolo: dez anúncios por dia, sem repetir demais, e as peças de som aumentam a ficha', () => {
+  const g = Ro.novoJogo(new G.Rng(4)); assert.equal(g.anuncios.length, 10); assert.ok(new Set(g.anuncios.map(a => a.carro.m)).size >= 8); const c = { m: 'h1', pecas: [], defeitos: [] }, s0 = Ro.ficha(c).som; c.pecas.push('p_sub'); assert.ok(Ro.ficha(c).som > s0);
+});
+test('Rolo: jogo da versão 2 ganha as modalidades novas', () => { const g = Ro.migra({ v: 2, carros: [], anuncios: [], vitorias: { arrancada: 3, circuito: 1 } }); assert.deepEqual(g.vitorias, { arrancada: 3, circuito: 1, touge: 0, borrachao: 0, som: 0, drift: 0 }); });
+test('Rolo: as seis modalidades vão da entrada ao prêmio, em pé e deitadas, e jogar bem ganha', () => {
+  for (const o of [{}, { w: 512, h: 288 }]) for (const [k, i, m, pecas] of [['arrancada', 0, 'alv', []], ['touge', 0, 'alv', []], ['circuito', 0, 'alv', ['p_filtro', 'p_escape', 'p_ecu']], ['borrachao', 0, 'c5', []], ['som', 0, 'h1', ['p_sub']], ['drift', 0, 'alv', []]]) {
+    const { E, d } = abre(null, o), g = d.jogo = Ro.novoJogo(new G.Rng(9)); g.dinheiro = 5000; const c = Ro.criaCarro(g, new G.Rng(2), m, {}); c.pecas = pecas; c.pago = 1; g.carros.push(c); g.usado = c.id; let ganhou = 0; for (let n = 0; n < 3; n++) { g.hora = 0; E.next = null; E.enter(d.corre(k, i, c)); const cena = E.scene; const passos = pilota(E, k, 1, 9000, q => { if (q % 200 === 0) E.render(); }); assert.ok(passos < 9000, k); assert.notEqual(E.scene, cena); E.render(); if (g.metas[k]) ganhou++; } assert.ok(ganhou > 0, k + ' nunca ganhou'); assert.ok(g.dinheiro > 5000, k + ' ' + g.dinheiro);
+  }
+});
+test('Rolo: jogar mal não ganha: girar no lugar, bater na serra e errar as notas', () => {
+  for (const k of ['touge', 'borrachao', 'som', 'arrancada', 'drift']) { const { E, d } = abre(), g = d.jogo = Ro.novoJogo(new G.Rng(3)); g.dinheiro = 5000; const c = Ro.criaCarro(g, new G.Rng(2), 'h1', {}); g.carros.push(c); g.usado = c.id; E.enter(d.corre(k, 0, c)); pilota(E, k, .2, 9000); assert.ok(!g.metas[k], k); }
+});
+test('Rolo: as entregas na cidade pagam e não travam', async () => {
+  const { cidade: entregas } = await import('../rolo/cidade.js'); let feitas = 0; for (let s = 1; s <= 6; s++) { const { E, d } = abre(null, s % 2 ? {} : { w: 512, h: 288 }); let r; E.enter(entregas(E, { carro: { m: 'pic', pecas: [], defeitos: [], cor: null }, semente: s, get: d.pega, visual: d.visual, fim: q => { r = q; return {}; } })); assert.ok(pilota(E, 'cidade', 1, 12000, i => { if (i % 300 === 0) E.render(); }) < 12000); feitas += r.feitas; } assert.ok(feitas >= 14, 'feitas ' + feitas);
+});
+test('Rolo: a partitura cabe nas quatro pistas e fica mais cheia a cada nível', async () => {
+  const { partitura, SOM } = await import('../rolo/lateral.js'); const n = SOM.map(L => partitura(new G.Rng(1), L)); assert.ok(n[0].length < n[1].length && n[1].length < n[2].length); for (const l of n) for (const o of l) { assert.ok(o.p >= 0 && o.p < 4); assert.ok(o.f > 30 && o.f < 2000); }
+});
+const toque = (E, d, f) => { E.render(); const z = d.ui.zones.find(f); assert.ok(z, 'botão não achado em ' + E.scene.tipo); const p = d.ui.place(z); E.input.newTaps.push({ x: p.x + z.w / 2, y: p.y + z.h / 2 }); E.tick(); passa(E, 34); };
+test('Rolo: batida amassa o lado certo, desgaste vira defeito e o conserto tem preço', () => {
+  const c = Ro.criaCarro(Ro.novoJogo(new G.Rng(1)), new G.Rng(1), 'h1', {}); c.uso = null; c.defeitos = []; assert.equal(Ro.batida(c, 2, 0).zona, 'f'); assert.equal(Ro.batida(c, 2, Math.PI).zona, 't'); assert.equal(Ro.batida(c, 2, 1.5).zona, 'l'); const v0 = Ro.valor(c); c.uso.f = 90; assert.ok(Ro.valor(c) < v0); assert.ok(Ro.precoParte(c, 'f') > 300); const n = Ro.desgasta(c, { pneu: 200 }); assert.deepEqual(n, ['pneu']); assert.ok(c.defeitos.includes('pneu')); assert.equal(c.uso.pneu, 0);
+  const { d } = abre(), novo = { m: 'h1', pecas: [], cor: null, defeitos: [] }, a = d.visual.imagem(novo, 'lado'), b = d.visual.imagem({ ...novo, uso: { f: 90, l: 50, t: 0 } }, 'lado'); assert.notDeepEqual([...a.px], [...b.px]);
+});
+test('Rolo: impostos só existem para quem escolheu, vencem, prendem o carro e são descontados na venda', () => {
+  const r = new G.Rng(5), g = Ro.novoJogo(r); g.dinheiro = 9e5; const c = Ro.criaCarro(g, r, 's1', {}); g.carros.push(c); for (let i = 0; i < 30; i++) Ro.dorme(g, r); assert.equal(g.contas.length, 0);
+  g.imposto = true; while (g.dia % 14 !== 0) Ro.dorme(g, r); assert.ok(g.contas.some(k => k.t === 'IPVA' && k.v > 3000)); const v = g.contas[0].v; for (let i = 0; i < 8; i++) Ro.dorme(g, r); assert.ok(g.contas[0].atraso && g.contas[0].v > v); let n = 0; while (!Ro.blitz(g, c, r) && n++ < 50); assert.ok(c.preso && !Ro.anda(c)); assert.ok(Ro.resgata(g, c) && Ro.anda(c)); assert.equal(g.contas.filter(k => k.atraso).length, 0);
+  Ro.registra(g, c); const antes = g.dinheiro; Ro.vende(g, c, 1e5); assert.equal(g.dinheiro, antes + 1e5 - 250); assert.equal(g.contas.length, 0); const velho = Ro.criaCarro(g, r, 'h1', {}); assert.equal(Ro.ipvaDe(velho), 0);
+});
+test('Rolo: a história vai do capítulo 1 ao final, com e sem imposto, nos dois finais', async () => {
+  const H = await import('../rolo/historia.js');
+  for (const [imposto, honra, o] of [[true, 80, {}], [false, 10, { w: 512, h: 288 }]]) {
+    const { E, d } = abre(null, o); passa(E, 5); toque(E, d, z => z.y === 256); if (imposto) toque(E, d, z => z.y === 284 && z.x === 6); toque(E, d, z => z.y === 366 && z.x === 130); const g = d.jogo; assert.equal(g.modo, 'historia'); assert.equal(g.imposto, imposto); const segue = () => { for (let i = 0; i < 20 && E.scene.tipo === 'recado'; i++) toque(E, d, () => true); }; segue(); assert.equal(E.scene.tipo, 'cidade');
+    const c = Ro.criaCarro(g, new G.Rng(3), 's3', {}); c.uso = null; c.pecas = ['p_turbo', 'p_v8', 'p_ecu', 'p_slick', 'p_nos', 'p_amortecedor', 'p_freio']; g.carros.push(c); g.usado = c.id;
+    for (let cap = 0; cap < 5; cap++) {
+      assert.equal(g.hist.cap, cap); g.honra = honra; g.dinheiro = Math.max(g.dinheiro, 3e5); g.hora = 0; g.rep = 80; g.servicos += 6; g.provas += 3; g.escapou += 3; g.placas += 3; g.vendas += 3; g.metas.compra = g.metas.lucro = true; g.vitorias.touge = 1; g.vitorias.circuito = Math.max(2, g.vitorias.circuito); const vo = g.carros.find(q => q.avo); if (vo) { vo.defeitos = []; vo.sucata = null; }
+      let voltas = 0; while (g.hist.cap === cap && !g.hist.fim && voltas++ < 60) { g.hora = 0; E.next = null; E.enter(d.historia()); toque(E, d, z => z.y === 256); if (E.scene.tipo === 'investiga') { for (let i = 0; i < 3; i++) { E.render(); toque(E, d, z => z.y === 28); toque(E, d, z => z.y === 404); } } else if (E.scene.riv) pilota(E, 'touge', 1); else if (E.scene.rivais) pilota(E, 'circuito', 1); passa(E, 40); segue(); }
+      assert.ok(voltas <= 60, 'preso no capítulo ' + (cap + 1));
+    }
+    assert.equal(g.hist.fim, imposto ? 'honesto' : 'malandro'); E.render();
+  }
+});
+test('Rolo: motorista de app, guincho e lava-jato: jogar bem rende mais que jogar mal', async () => {
+  const { cidade } = await import('../rolo/cidade.js'), { guincho, lavajato } = await import('../rolo/bicos.js'), roda = (q, f, h, s, o) => { const { E, d } = abre(null, o); let r; const c = { m: 'alv', pecas: [], defeitos: [], sabe: [], cor: null }; E.enter(f(E, { carro: c, semente: s, get: d.pega, visual: d.visual, op: {}, fim: x => { r = x; return {}; } })); assert.ok(pilota(E, q, h, 14000, i => { if (i % 400 === 0) E.render(); }) < 14000, q); return { ...r, c }; };
+  let bom = 0, ruim = 0; for (let s = 1; s <= 4; s++) { const o = s % 2 ? {} : { w: 512, h: 288 }, a = roda('app', (E, x) => cidade(E, { ...x, servico: 'app' }), 1, s, o), b = roda('app', (E, x) => cidade(E, { ...x, servico: 'app' }), .4, s, o); assert.equal(a.feitas, 3); assert.ok(a.nota >= 1 && a.nota <= 5); assert.ok(a.c.uso.pneu >= 0); bom += a.nota; ruim += b.nota; const g = roda('guincho', guincho, 1, s, o), m = roda('guincho', guincho, .2, s, o); assert.ok(g.chegou && g.cinta > 60, 'cinta ' + g.cinta); assert.ok(m.cinta < g.cinta); assert.equal(roda('lava', lavajato, 1, s, o).prontos, 3); assert.equal(roda('lava', lavajato, .1, s, o).prontos, 0); } assert.ok(bom > ruim, bom + ' ' + ruim);
+});
+test('Rolo: o serviço em alta muda com o dia e repetir no mesmo dia paga menos', () => {
+  const { E, d } = abre(), g = d.jogo = Ro.novoJogo(new G.Rng(2)), c = Ro.criaCarro(g, new G.Rng(2), 'pic', {}); g.carros.push(c); g.usado = c.id; E.enter(d.trabalho()); E.render(); assert.equal(d.ui.zones.length, 9); toque(E, d, z => z.y === 338 && z.x === 6); assert.ok(E.scene.livre !== undefined); const d0 = g.dinheiro; pilota(E, 'lava', 1); E.render(); assert.ok(g.dinheiro > d0 + 200); assert.equal(g.servicos, 1); assert.equal(g.trab.n.lava, 1);
+});
+
+test('Rolo: os 12 nacionais têm batido, preparado e pintura, e a mesma versão aparece em todas as vistas', () => {
+  const { d } = abre(); assert.equal(Ro.NACIONAIS.length, 12); const json = JSON.parse(readFileSync(new URL('../rolo/carros.json', import.meta.url))).frames;
+  for (const m of Ro.NACIONAIS) { for (const v of ['lado', 'foto', 'tras', 'leilao', 'prep']) assert.ok(json[`${m}_${v}`], m + v); const c = { m, cor: null, pecas: [], defeitos: [] }, t = { ...c, pecas: ['p_turbo', 'p_filtro'] }; assert.ok(!Ro.preparado(c) && Ro.preparado(t)); assert.equal(Ro.foto(t), m + '_prep'); for (const v of ['foto', 'lado', 'tras']) assert.notEqual(d.visual.imagem(c, v), d.visual.imagem(t, v), m + v); assert.ok(!Ro.anda({ ...c, sucata: m + '_leilao' })); assert.equal(Ro.SUCATAS[m + '_leilao'], m); }
+});
+test('Rolo: toda personagem pedida pelo jogo existe na folha e fala no feminino', () => {
+  const json = JSON.parse(readFileSync(new URL('../rolo/carros.json', import.meta.url))).frames, usados = new Set(), vistos = new Set(); let el = 0;
+  for (let s = 1; s < 80; s++) for (const q of Pa.sorteiaPassageiros(new G.Rng(s), 2, usados)) { for (const k of ['cara', 'acena', 'anda']) assert.ok(json[q[k]], q.nome + k); for (const k of ['banco', 'brava']) if (q[k]) assert.ok(json[q[k]], q[k]); vistos.add(q.nome); if (q.cara.startsWith('mul_')) { el++; assert.doesNotMatch(Pa.jeitoDe(q), /ado$|dor$/); } } assert.ok(vistos.size >= 16); assert.ok(el > 60);
+  let mulheres = 0; for (let s = 1; s < 60; s++) { const g = Ro.novoJogo(new G.Rng(s)); for (const a of g.anuncios) { assert.ok(json[a.cara] && a.nome, a.cara); if (a.cara.startsWith('mul_')) { mulheres++; assert.doesNotMatch(a.texto, /patroa|transferido|careca que eu/); } } } assert.ok(mulheres > 80);
+});
+
+test('Rolo: o leilão dá tempo de pensar: pelo menos 8 segundos por lance', () => {
+  assert.ok(Ro.MARTELO.abre >= 720 && Ro.MARTELO.lance >= 480); const { E, d } = abre(), g = d.jogo = Ro.novoJogo(new G.Rng(5)); g.dinheiro = 9e4; E.enter(d.leilao()); passa(E, 60 * 5); E.render(); toque(E, d, z => z.y === 334 || z.y === 406); assert.equal(E.scene.tipo, 'leilao');
+});
+const naNoite = (semente, din = 5e4) => { const { E, d } = abre(null, semente % 2 ? {} : { w: 512, h: 288 }), g = d.jogo = Ro.novoJogo(new G.Rng(semente)); g.dinheiro = din; const c = Ro.criaCarro(g, new G.Rng(2), 'e8', {}); c.uso = null; c.pago = 1; g.carros.push(c); g.usado = c.id; return { E, d, g, c }; };
+test('Rolo: polícia: risco sobe com a fama, multa em dobro na fuga, pátio com diária e resgate', () => {
+  const { g, c } = naNoite(1); const r0 = Ro.risco(g, .3); assert.equal(Ro.risco(g, .3, true), r0 / 2); Ro.despistou(g); Ro.contaNoite(g); assert.ok(Ro.risco(g, .3) > r0); assert.equal(g.hora, 3); g.noite.procurado = 0;
+  const v = Ro.multaRacha(g, c), d0 = g.dinheiro; let r = Ro.autua(g, c); assert.ok(r.paga && !r.leva && Ro.anda(c)); assert.equal(g.dinheiro, d0 - v); r = Ro.autua(g, c, { fugiu: true, leva: true }); assert.equal(r.v, Ro.multaRacha({ ...g, noite: { procurado: 0 } }, c, true)); assert.ok(c.preso && !Ro.anda(c)); const r1 = Ro.resgate(g, c); for (let i = 0; i < 3; i++) Ro.dorme(g, new G.Rng(i)); assert.equal(Ro.resgate(g, c), r1 + 3 * Ro.DIARIA); g.dinheiro = 5e4; assert.ok(Ro.resgata(g, c) && Ro.anda(c));
+  g.dinheiro = 10; r = Ro.autua(g, c, { leva: true }); assert.ok(!r.paga && g.dinheiro === 10); assert.ok(Ro.resgate(g, c) > Ro.PATIO + r.v - 1);
+});
+test('Rolo: madrugada: racha, touge e viaduto vão da aposta ao desfecho, com e sem polícia', () => {
+  let abordou = 0, pagou = 0, preso = 0, livre = 0; const bot = { avenida: 'avenida', serra: 'touge', viaduto: 'arrancada' };
+  for (const k of ['avenida', 'serra', 'viaduto']) for (let s = 1; s <= 6; s++) { const { E, d, g, c } = naNoite(s); g.noite.procurado = s % 3 ? 0 : 5; const d0 = g.dinheiro; E.enter({}); d.correN(k, 0, c); passa(E, 30); assert.ok(g.dinheiro < d0); assert.ok(pilota(E, bot[k], 1, 12000, i => { if (i % 300 === 0) E.render(); }) < 12000, k); passa(E, 34);
+    if (E.scene.tipo === 'abordagem') { abordou++; const foge = s % 2; toque(E, d, z => z.y === (foge ? 310 : 356)); if (foge) { assert.ok(E.scene.fuga); assert.ok(pilota(E, 'avenida', 1, 9000, i => { if (i % 200 === 0) E.render(); }) < 9000); passa(E, 34); if (c.preso) preso++; else livre++; } } for (let i = 0; i < 6 && E.scene.tipo === 'recado'; i++) toque(E, d, () => true); assert.ok(['eventoN', 'cidade', 'recado'].includes(E.scene.tipo), E.scene.tipo); if (g.metas.racha) pagou++; assert.equal(g.noite.n, 1); }
+  assert.ok(abordou > 2, 'abordagens ' + abordou); assert.ok(pagou > 3, 'prêmios ' + pagou); assert.ok(preso + livre > 0);
+});
+test('Rolo: valendo o documento: o carro troca de dono', () => {
+  let ganhou = 0, perdeu = 0; for (let s = 1; s <= 8; s++) { const { E, d, g, c } = naNoite(s); g.noite.procurado = 0; const r = Ro.rivalDocumento(g, new G.Rng(s), c); d.apostaCarro(c, r); passa(E, 30); pilota(E, 'arrancada', s % 2 ? 1 : .2, 9000); passa(E, 34); if (E.scene.tipo === 'abordagem') continue; if (g.carros.includes(r.carro)) { ganhou++; assert.ok(g.carros.includes(c)); } else { perdeu++; assert.ok(!g.carros.includes(c)); assert.notEqual(g.usado, c.id); } } assert.ok(ganhou && perdeu, `${ganhou} ${perdeu}`);
+});
+test('Rolo: frentista, manobrista e mecânico: jogar bem rende mais que jogar mal', async () => {
+  const S = await import('../rolo/servicos.js'), roda = (q, f, h, s) => { const { E, d } = abre(null, s % 2 ? {} : { w: 512, h: 288 }); let r; E.enter(f(E, { semente: s, get: d.pega, visual: d.visual, op: {}, fim: x => { r = x; return {}; } })); assert.ok(pilota(E, q, h, 9000, i => { if (i % 300 === 0) E.render(); }) < 9000, q); return r; };
+  for (let s = 1; s <= 4; s++) { const p = roda('posto', S.frentista, 1, s), q = roda('posto', S.frentista, .2, s); assert.equal(p.feitos, 6); assert.ok(p.certos >= 5); assert.ok(q.caixa + q.gorjeta < p.caixa); const m = roda('manobra', S.manobrista, 1, s); assert.equal(m.prontos, 4); assert.equal(roda('manobra', S.manobrista, .2, s).prontos, 0); assert.equal(roda('bancada', S.bancada, 1, s).prontos, 5); assert.ok(roda('bancada', S.bancada, .2, s).caixa < 100); }
+});
+
+test('Rolo: virar a noite dá duas saídas a mais e a oficina, e cobra com sono de manhã', () => {
+  const { E, d, g } = naNoite(1); g.hora = 3; for (let i = 0; i < 3; i++) Ro.contaNoite(g); assert.ok(Ro.corridasHoje(g) >= Ro.limiteNoite(g)); E.enter(d.cidade()); toque(E, d, z => z.x === 87 && z.y === 398); assert.equal(E.scene.tipo, 'virada'); toque(E, d, z => z.x === 6 && z.y === 356); assert.equal(E.scene.tipo, 'cidade'); assert.equal(Ro.limiteNoite(g), 5); E.render(); assert.ok(d.ui.zones.some(z => z.x === 5 && z.y === 270), 'oficina aberta');
+  Ro.dorme(g, new G.Rng(1)); assert.equal(g.sono, 2); assert.equal(g.hora, 0); assert.equal(Ro.limiteNoite(g), 3); const d0 = g.dinheiro; assert.ok(Ro.cafe(g)); assert.equal(g.sono, 1); assert.equal(g.dinheiro, d0 - Ro.CAFE); assert.ok(!Ro.cafe(g));
+  Ro.viraNoite(g); Ro.dorme(g, new G.Rng(2)); assert.equal(g.hora, 1); assert.equal(g.sono, 1); Ro.dorme(g, new G.Rng(3)); assert.equal(g.sono, 0); assert.equal(g.viradas, 0);
+  g.sono = 2; g.hora = 0; E.next = null; E.enter(d.trabalho()); toque(E, d, z => z.y === 304 && z.x === 130); assert.equal(E.scene.sono, 2); assert.ok(pilota(E, 'guincho', 1, 9000, i => { if (i % 60 === 0) E.render(); }) < 9000);
+});
+test('Rolo: selos dos anúncios: o honesto cumpre, o esperto mente e a placa desmente', async () => {
+  const Me = await import('../rolo/memes.js'), vi = {}; for (let s = 1; s < 260; s++) { const g = Ro.novoJogo(new G.Rng(s)), r = new G.Rng(s); g.imposto = false; for (const a of g.anuncios) { const c = a.carro; if (!a.selo) continue; const k = a.tipo + ' ' + a.selo; vi[k] = (vi[k] || 0) + 1; assert.ok(Me.SELOS[a.selo].t.length <= 13); assert.ok(a.pede >= 100 && a.minimo <= a.pede); assert.ok(Me.SELOS[a.selo].abre.some(q => a.texto.startsWith(Me.fala(q, a.cara))), a.texto); for (const p of Object.keys(Ro.PERGUNTAS)) assert.ok(Ro.resposta(a, p, r));
+    if (k === 'honesto casar' || k === 'honesto reliquia') assert.equal(c.defeitos.length, 0); if (k === 'honesto file') assert.ok(!c.defeitos.includes('motor')); if (k === 'esperto file') assert.ok(c.defeitos.includes('motor') || c.defeitos.includes('cambio')); if (k === 'esperto reliquia') { const km = c.km; assert.match(Ro.consultaPlaca(c), /adulterado/); assert.ok(c.km > km + 5e4); } if (a.selo === 'rodar') { assert.equal(a.tipo, 'honesto'); assert.ok(a.pede < Ro.MODELOS[c.m].preco * .75); } if (k === 'honesto falecido') assert.ok(c.doc.inventario >= 3); } }
+  for (const k of ['honesto rodar', 'honesto reliquia', 'honesto casar', 'honesto falecido', 'honesto investimento', 'esperto file', 'esperto reliquia', 'sinal investimento']) assert.ok(vi[k] > 5, k + ' ' + vi[k]);
+});
+test('Rolo: carro só pra rodar cai na blitz mesmo sem imposto, e regularizar resolve', () => {
+  const { g, c } = naNoite(3); g.imposto = false; const v0 = Ro.valor(c); let n = 0; for (let i = 0; i < 300; i++) assert.ok(!Ro.blitz(g, c, new G.Rng(i))); c.doc.rodar = true; assert.ok(Ro.valor(c) < v0 * .6); for (let i = 0; i < 300; i++) { c.preso = false; if (Ro.blitz(g, c, new G.Rng(i))) n++; } assert.ok(n > 40 && n < 95, 'blitz ' + n); c.preso = true; assert.ok(Ro.resgate(g, c) >= Ro.PATIO + Ro.regulariza(c)); g.dinheiro = 9e4; assert.ok(Ro.resgata(g, c)); assert.ok(!c.doc.rodar && Ro.anda(c)); assert.equal(Ro.valor(c), v0);
+});
+
+test('Rolo: os 24 carros novos têm todas as vistas, preparado, batido e preço', () => {
+  const { d } = abre(), json = JSON.parse(readFileSync(new URL('../rolo/carros.json', import.meta.url))).frames; assert.equal(Ro.NOVOS.length, 24);
+  for (const m of Ro.NOVOS) { for (const v of ['lado', 'foto', 'tras', 'leilao', 'prep']) assert.ok(json[`${m}_${v}`], m + v); assert.ok(Ro.MODELOS[m].preco > 0 && Ro.MODELOS[m].pot > 0 && Ro.MODELOS[m].nome); const t = { m, cor: null, pecas: ['p_turbo', 'p_filtro'], defeitos: [] }; assert.equal(Ro.foto(t), m + '_prep'); assert.equal(Ro.SUCATAS[m + '_leilao'], m); }
+  assert.equal(new Set(Object.values(Ro.MODELOS).map(x => x.nome)).size, Object.keys(Ro.MODELOS).length);
+});
+
+test('Rolo: as frases do subtítulo cabem na tela', async () => { const { SUBTITULOS } = await import('../rolo/memes.js'); assert.ok(SUBTITULOS.length > 2); for (const f of SUBTITULOS) assert.ok(f.length <= 38, f); });
+const Ma = await import('../rolo/marcas.js'), Ta = await import('../rolo/talentos.js');
+test('Rolo: todo carro tem uma marca, e só uma', () => {
+  const l = Object.values(Ma.MARCAS).flatMap(q => q.carros); assert.equal(new Set(l).size, l.length); assert.deepEqual([...l].sort(), Object.keys(Ro.MODELOS).sort()); for (const q of Object.values(Ma.MARCAS)) assert.ok(q.nome.length <= 13 && q.lema.length <= 78);
+  const g = Ro.novoJogo(new G.Rng(4)); for (let i = 0; i < 3; i++) { const c = Ro.criaCarro(g, new G.Rng(i), 'x8', {}); g.carros.push(c); Ro.vende(g, c, 5000); } assert.ok(Ma.fregues(g, 'x9') && !Ma.fregues(g, 'h1'));
+});
+test('Rolo: habilidades pedem ponto e caminho, e mudam as contas só do carro do jogador', () => {
+  const g = Ro.novoJogo(new G.Rng(4)), c = Ro.criaCarro(g, new G.Rng(1), 'x8', {}), fora = Ro.criaCarro(g, new G.Rng(1), 'x8', {}); c.defeitos = []; fora.defeitos = []; c.uso = fora.uso = null; g.carros.push(c); Ro.jogador(g);
+  assert.ok(!Ta.aprende(g, 'g1')); Ta.treina(g, 'graxa', 1000); assert.ok(!Ta.aprende(g, 'g6')); const p0 = Ro.conserto(c, 'motor'); for (const k of ['g1', 'g3', 'g5', 'g6', 'g2', 'g4']) assert.ok(Ta.aprende(g, k), k); assert.equal(Ta.pontos(g, 'graxa'), 0);
+  assert.ok(Ro.conserto(c, 'motor') < p0); assert.equal(Ro.conserto(fora, 'motor'), p0); assert.ok(Ro.ficha(c).pot > Ro.ficha(fora).pot); assert.equal(Ro.ficha(c, true).pot, Ro.ficha(fora).pot); assert.ok(Ro.precoPeca(Ro.PECAS.p_turbo) < Ro.PECAS.p_turbo.preco);
+  Ta.fama(g, 'rodadura', 60); assert.ok(!Ta.temFama(g, 'rodadura')); const a0 = Ro.ficha(c).ader; Ta.fama(g, 'rodadura', 60); assert.ok(Ro.ficha(c).ader < a0); Ta.fama(g, 'rodadura', -50); assert.ok(Ta.temFama(g, 'rodadura')); Ta.fama(g, 'rodadura', -50); assert.ok(!Ta.temFama(g, 'rodadura')); Ro.jogador(null);
+  for (const q of Object.values(Ta.NO)) for (const d of q.de || []) assert.equal(Ta.NO[d].arvore, q.arvore);
+});
+test('Rolo: jogo salvo antigo ganha habilidades, e as telas novas abrem em pé e deitado', () => {
+  const velho = Ro.novoJogo(new G.Rng(4)); delete velho.tal; delete velho.marcas; velho.v = 7; const m = Ro.migra(JSON.parse(JSON.stringify(velho))); assert.ok(m.tal.xp && m.marcas);
+  for (const o of [{}, { w: 512, h: 288 }]) { const { E, d } = abre(null, o), g = d.jogo = m; for (const a of [...Object.keys(Ta.ARVORES), 'famas']) { E.enter(d.habilidades(a)); E.render(); } E.enter(d.marcas()); E.render(); Ta.treina(g, 'rua', 40); E.enter(d.cidade()); E.render(); toque(E, d, z => z.y === 70); assert.equal(E.scene.tipo, 'habilidades'); toque(E, d, z => z.y === 330); assert.ok(g.tal.tem.r1); g.tal = Ta.novoTal(); }
+});

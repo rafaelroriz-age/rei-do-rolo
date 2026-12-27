@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Goiaba, motor retrô 2D</title>
+<meta name="claude:search" content="Motor de jogos retrô 2D que roda no navegador, dentro de um console portátil verde e rosa com cara de goiaba. A pessoa joga cinco cartuchos (plataforma, nave, caverna, corrida em falso 3D e casarão em primeira pessoa), importa folhas de sprites em PNG com recorte e animações, e edita o código do próprio jogo numa oficina com exemplos. Também conhecido como game engine, fantasy console, pixel art, 8 bits, 16 bits.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="capas/tatu.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@400;600;800&family=DM+Mono&display=swap">
+<style>
+:root{color-scheme:light;--polpa:#ff8b98;--casca:#2c9a58;--casca2:#1c7442;--claro:#5cc27a;--vinho:#43102a;--creme:#ffedc2;--semente:#ffd58a;--ink:#3a0c22}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--polpa);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Bagel Fat One",Figtree,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(32px,5vw,46px)}
+button,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--creme);outline-offset:3px}
+.band{padding:clamp(32px,5vw,64px) max(16px,calc(50vw - 560px))}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+main{padding:12px 8px 28px;max-width:1160px;margin:auto}
+.topo{display:flex;align-items:baseline;gap:10px;padding:0 10px 8px;flex-wrap:wrap}
+.topo h1{font-size:34px}.topo p{margin:0;font-weight:600}
+#console{background:var(--casca);border-radius:34px 34px 64px 64px;position:relative;padding:12px 10px 20px;box-shadow:inset 0 5px 0 var(--claro),inset 0 -8px 0 var(--casca2),0 10px 0 #d85f74;
+  display:grid;grid-template:"tela tela" auto "dir ab" auto "meio meio" auto/1fr 1fr;gap:14px 8px;align-items:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.visor{grid-area:tela;background:var(--vinho);border-radius:24px 24px 24px 44px;padding:8px 6px 10px;display:grid;justify-items:center;box-shadow:inset 0 4px 0 #2a0819}
+.lente{position:relative;line-height:0;border-radius:6px;overflow:hidden;background:#0b0a1a}
+#tela{width:320px;aspect-ratio:4/3;image-rendering:pixelated;display:block;touch-action:manipulation;outline:0}
+.lente.crt::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(#0000 0 60%,#0000002e 60% 100%) 0 0/100% calc(100%/192),radial-gradient(130% 120% at 50% 50%,#0000 62%,#00000059)}
+.dir{grid-area:dir;justify-self:center;width:min(158px,100%);aspect-ratio:1;touch-action:none;cursor:pointer}
+.dir svg{width:100%;display:block;overflow:visible}.dir .on{fill:var(--semente)}
+.ab{grid-area:ab;justify-self:center;display:flex;gap:12px;align-items:center;rotate:-18deg;touch-action:none}
+.ab button{width:70px;height:70px;border-radius:50%;background:var(--polpa);font:400 28px "Bagel Fat One",sans-serif;color:var(--vinho);box-shadow:0 6px 0 #c04760,inset 0 4px 0 #ffb9c0;touch-action:none;padding:0}
+.ab button.on{translate:0 5px;box-shadow:0 1px 0 #c04760,inset 0 2px 0 #ffb9c0}.ab span{display:block;rotate:18deg}
+.fruta{position:absolute;right:26px;bottom:74px;width:62px;pointer-events:none}
+.meio{grid-area:meio;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.meio button{height:44px;padding:0 16px;border-radius:22px;background:var(--casca2);color:#fff;font-weight:600}
+.meio button[aria-pressed=false]{color:#c4e8cf;text-decoration:line-through}
+#erro{grid-area:tela;align-self:end;margin:0 10px 10px;z-index:2;background:var(--creme);color:var(--vinho);padding:12px 14px;border-radius:12px;font:14px/1.45 "DM Mono",monospace;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+#erro[hidden]{display:none}
+@media(min-width:760px){main{padding:20px 20px 40px}
+  #console{grid-template:"dir tela ab" auto "dir meio ab" auto/minmax(120px,1fr) auto minmax(150px,1fr);padding:20px 16px 26px;border-radius:70px;gap:14px 16px}.fruta{width:96px;right:clamp(24px,5vw,70px);bottom:44px}.ab{gap:10px;margin-bottom:60px}.ab button{width:64px;height:64px}}
+</style>
+<main>
+  <div class="topo"><h1>Goiaba</h1><p>Motor de jogos retrô, 2D e falso 3D</p></div>
+  <section id="console" aria-label="Console">
+    <div class="visor"><div class="lente crt" id="lente"><canvas id="tela" width="256" height="192" tabindex="0" aria-label="Tela do jogo. Setas movem, Z é A, X é B, Enter pausa."></canvas></div></div>
+    <p id="erro" role="alert" hidden></p>
+    <div class="dir" id="dir" role="group" aria-label="Direcional">
+      <svg viewBox="-60 -60 120 120" aria-hidden="true">
+        <circle r="59" fill="#1c7442"/><path d="M-18-52h36v34h34v36h-34v34h-36v-34h-34v-36h34z" fill="#2a0819" stroke="#2a0819" stroke-width="8" stroke-linejoin="round" transform="translate(0 5)"/>
+        <path d="M-18-52h36v34h34v36h-34v34h-36v-34h-34v-36h34z" fill="#43102a" stroke="#43102a" stroke-width="8" stroke-linejoin="round"/>
+        <g fill="#8d3a58"><path data-d="up" d="M0-46l10 15h-20z"/><path data-d="down" d="M0 46l10-15h-20z"/><path data-d="left" d="M-46 0l15-10v20z"/><path data-d="right" d="M46 0l-15-10v20z"/></g>
+        <circle r="9" fill="#2a0819"/>
+      </svg>
+    </div>
+    <div class="ab"><button id="bB" aria-label="Botão B"><span>B</span></button><button id="bA" aria-label="Botão A" style="margin-bottom:26px"><span>A</span></button></div>
+    <svg class="fruta" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="48" fill="#1c7442"/><circle r="43" fill="#5cc27a"/><circle r="38" fill="#ffb9c0"/><circle r="33" fill="#ff8b98"/><circle r="17" fill="#f0657a"/><g id="sementes" fill="#ffedc2"></g></svg>
+    <div class="meio"><button id="bPausa">Pausa</button><button id="bSom" aria-pressed="true">Som</button><button id="bCrt" aria-pressed="true">Linhas de TV</button></div>
+  </section>
+
+  <style>
+  .cartas{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 8px;padding:26px 4px 0;max-width:1100px;margin:auto}
+  .cartas button{background:var(--creme);border-radius:12px 12px 6px 6px;padding:6px 6px 9px;text-align:left;font-weight:800;font-size:14px;line-height:1.15;box-shadow:0 5px 0 #e0b968;display:grid;gap:7px;align-content:start}
+  .cartas button[aria-pressed=true]{background:var(--vinho);color:#fff;box-shadow:0 5px 0 #240614;translate:0 -6px}
+  .cartas img{width:100%;aspect-ratio:4/3;border-radius:7px;image-rendering:pixelated;display:block}.cartas span{padding:0 3px}
+  .cartas small{display:block;font-weight:400;font-size:13px;line-height:1.3;margin-top:3px}
+  @media(max-width:900px){.cartas{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px}}@media(max-width:520px){.cartas small{display:none}}
+  .teclas{text-align:center;margin:20px 0 0;font-weight:600}@media(pointer:coarse){.teclas{display:none}}
+  </style>
+  <nav class="cartas" id="cartas" aria-label="Cartuchos">
+    <button data-c="tatu"><img src="capas/tatu.png" alt=""><span>Tatu Bolota<small>Plataforma: role, quebre pedras, ache a toca</small></span></button>
+    <button data-c="vaga"><img src="capas/vaga.png" alt=""><span>Vaga-lume<small>Nave: junte luz e enfrente a coruja</small></span></button>
+    <button data-c="gruta"><img src="capas/gruta.png" alt=""><span>Gruta Funda<small>Exploração: cave, acenda tochas, desça</small></span></button>
+    <button data-c="rolima"><img src="capas/rolima.png" alt=""><span>Rolimã<small>Corrida em falso 3D, ladeira abaixo</small></span></button>
+    <button data-c="casarao"><img src="capas/casarao.png" alt=""><span>Casarão<small>Primeira pessoa: acenda 3 castiçais e fuja</small></span></button>
+    <button data-c="seu"><img src="capas/seu.png" alt=""><span>Seu jogo<small>O código da oficina, logo abaixo</small></span></button>
+  </nav>
+  <p class="teclas">No teclado: setas movem, Z é A, X é B, Enter pausa. Controle USB ou Bluetooth também funciona.</p>
+</main>
+
+<style>
+#folhas{background:var(--casca2);color:#eafbe9}
+#folhas>p{max-width:62ch;margin:10px 0 18px}
+#folhas button,#folhas .imp,#folhas input,#folhas select{min-height:46px;border-radius:12px;border:0;padding:0 14px;font-size:16px;font-weight:600;background:#145732;color:#fff}
+#folhas input,#folhas select{width:100%;display:block;margin-top:4px}#folhas input::placeholder{color:#a9d3b6}
+#folhas .imp{display:inline-flex;align-items:center;background:var(--polpa);color:var(--ink);font-weight:800;cursor:pointer;position:relative;overflow:hidden}#folhas .imp input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;min-height:0;height:100%}
+#folhas .imp:focus-within{outline:3px solid var(--creme);outline-offset:3px}
+.fichas{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}#folhas .fichas button[aria-pressed=true]{background:var(--creme);color:var(--ink)}
+.mesa{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}@media(min-width:820px){.mesa{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}}
+.papel{overflow:auto;max-height:560px;border-radius:14px;background:#0f3f25 repeating-conic-gradient(#0f3f25 0 25%,#134a2c 0 50%) 0 0/20px 20px;line-height:0}#papel{image-rendering:pixelated;cursor:pointer;touch-action:manipulation}
+#resumo{margin:10px 0 0;font-weight:600}
+.campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.campos label{font-size:14px;font-weight:600}.campos .largo{grid-column:1/-1}.campos [hidden]{display:none}
+.anim{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;margin-top:18px;align-items:start}#palco{width:112px;height:112px;border-radius:14px;background:#0f3f25;image-rendering:pixelated}
+#folhas h3{margin:0 0 8px;font-size:18px}.acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}#folhas #testa{background:var(--polpa);color:var(--ink);font-weight:800}
+#aviso{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--creme);color:var(--ink);overflow-wrap:anywhere}#aviso:empty{display:none}
+</style>
+<section class="band" id="folhas">
+  <h2>Folhas de sprites</h2>
+  <p>Traga a arte que você fez no Aseprite, no Piskel, no Photoshop ou baixou pronta. As cores originais são mantidas. As folhas ficam guardadas só neste navegador.</p>
+  <div class="fichas"><label class="imp">Importar imagem<input type="file" id="arquivo" accept="image/*,.json,application/json" multiple aria-label="Importar imagem PNG e, se tiver, o JSON"></label><span id="fichas" class="fichas" style="margin:0"></span></div>
+  <div class="mesa">
+    <div><div class="papel"><canvas id="papel" aria-label="Folha recortada em quadros numerados. Toque num quadro para juntar à animação."></canvas></div><p id="resumo" aria-live="polite"></p></div>
+    <div>
+      <div class="campos">
+        <label class="largo">Nome no código<input id="fNome" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+        <label class="largo">Recorte<select id="fModo"><option value="auto">Automático, pelos espaços vazios</option><option value="grade">Grade de quadros iguais</option><option value="json">Arquivo JSON</option></select></label>
+        <label data-grade>Largura do quadro<input id="fW" type="number" min="1" inputmode="numeric"></label><label data-grade>Altura do quadro<input id="fH" type="number" min="1" inputmode="numeric"></label>
+        <label data-grade>Margem da folha<input id="fM" type="number" min="0" inputmode="numeric"></label><label data-grade>Espaço entre quadros<input id="fS" type="number" min="0" inputmode="numeric"></label>
+        <label>Fundo<select id="fFundo"><option value="">Já é transparente</option><option value="corner">Tirar a cor do canto</option></select></label><label>Diminuir<select id="fReduz"><option value="1">Tamanho original</option><option value="2">2 vezes</option><option value="3">3 vezes</option><option value="4">4 vezes</option><option value="5">5 vezes</option><option value="6">6 vezes</option><option value="8">8 vezes</option><option value="10">10 vezes</option><option value="16">16 vezes</option></select></label>
+        <label data-fundo class="largo">Tolerância do fundo (0 a 120)<input id="fTol" type="number" min="0" max="120" inputmode="numeric"></label>
+      </div>
+      <div class="anim"><canvas id="palco" width="112" height="112" aria-label="Prévia da animação"></canvas><div><h3>Animações</h3><div class="fichas" id="anims" style="margin:0"></div></div></div>
+      <div class="campos" style="margin-top:12px"><label>Nome<input id="aNome" placeholder="andar" autocapitalize="off" autocomplete="off" spellcheck="false"></label><label>Quadros por segundo<input id="aFps" type="number" min="1" max="60" inputmode="numeric"></label>
+        <label class="largo">Quadros (toque na folha ou escreva 0-3, 5)<input id="aQuadros" autocomplete="off" inputmode="text"></label></div>
+      <div class="acoes"><button id="aSalva">Salvar animação</button><button id="aNova">Nova animação</button><button id="aApaga">Apagar animação</button></div>
+    </div>
+  </div>
+  <div class="acoes"><button id="testa">Testar no console</button><button id="copia">Copiar código</button><button id="apaga">Apagar folha</button></div>
+  <p id="aviso" role="status"></p>
+</section>
+
+<style>
+#oficina{background:var(--vinho);color:#ffe3e3}
+#oficina p{max-width:62ch;margin:10px 0 18px}
+.barra{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.barra select,.barra button{height:46px;border-radius:12px;padding:0 16px;font-size:16px;font-weight:600;background:#5f1c3d;color:#fff;border:0}
+.barra select{flex:1 1 200px;max-width:320px}.barra #roda{background:var(--polpa);color:var(--ink);font-weight:800}
+#codigo{display:block;width:100%;height:min(68vh,600px);background:#2a0819;color:#ffe9d2;border:0;border-radius:16px;padding:16px;font:16px/1.5 "DM Mono",ui-monospace,monospace;white-space:pre;overflow:auto;tab-size:2;resize:vertical}
+</style>
+<section class="band" id="oficina">
+  <h2>Oficina</h2>
+  <p>Este é o código do cartucho “Seu jogo”. Mude um número, uma cor ou a fase e rode no console. O rascunho fica guardado neste navegador.</p>
+  <div class="barra"><button id="roda">Rodar no console</button><select id="exemplo" aria-label="Exemplo"></select><button id="volta">Restaurar exemplo</button></div>
+  <textarea id="codigo" aria-label="Código do seu jogo" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+</section>
+
+<style>
+#pecas{background:var(--creme)}
+#cores{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));margin:18px 0 6px;border-radius:14px;overflow:hidden}
+#cores i{aspect-ratio:1;display:grid;place-items:center;font:normal 14px "DM Mono",monospace}@media(max-width:600px){#cores{grid-template-columns:repeat(8,minmax(0,1fr))}}
+#lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:30px 40px;margin-top:30px}
+#lista h3{margin:0 0 8px;font:400 24px/1.1 "Bagel Fat One",sans-serif;color:#1c7442}
+#lista dl{margin:0}#lista dt{font:14px/1.4 "DM Mono",monospace;overflow-wrap:anywhere;margin-top:10px;color:#8a1f44}#lista dd{margin:1px 0 0}
+</style>
+<section class="band" id="pecas">
+  <h2>O que o motor sabe fazer</h2>
+  <div id="cores" role="img" aria-label="As 32 cores da paleta"></div>
+  <p style="margin:0">Paleta de 32 cores. O caractere em cada uma é o que você usa nos sprites de texto; nos comandos, use o número de 0 a 31.</p>
+  <div id="lista"></div>
+</section>
+
+<script type="module">
+import * as G from './motor/index.js';
+import tatu from './jogos/tatu.js';
+import vaga from './jogos/vagalume.js';
+import gruta from './jogos/gruta.js';
+import rolima from './jogos/rolima.js';
+import casarao from './jogos/casarao.js';
+import { EXEMPLOS } from './jogos/exemplos.js';
+
+const $ = id => document.getElementById(id), tela = $('tela'), lente = $('lente');
+const guarda = (k, v) => { try { localStorage.setItem('goiaba:' + k, JSON.stringify(v)); } catch { /* sem armazenamento */ } };
+const le = (k, d) => { try { return JSON.parse(localStorage.getItem('goiaba:' + k)) ?? d; } catch { return d; } };
+
+/* ---- console ---- */
+const mostraErro = m => { $('erro').textContent = m; $('erro').hidden = !m; };
+const E = new G.Engine({ canvas: tela, onError: e => { console.error(e); mostraErro('Erro no jogo: ' + e.message); } });
+const mede = () => {                                   // de preferência, cada pixel do jogo vira um número inteiro de pixels do aparelho
+  const dpr = devicePixelRatio || 1, larga = innerWidth >= 760, livre = larga ? Math.min($('console').clientWidth - 360, (innerHeight - 250) * 4 / 3) : lente.parentElement.clientWidth - 12;
+  const max = Math.max(livre, 200), certo = Math.floor(max * dpr / 256 + .01) * 256 / dpr;
+  tela.style.width = (certo > max * (dpr < 2 ? .5 : .92) ? certo : max) + 'px';  // em telas densas, a sobra de meio pixel nem aparece
+};
+mede(); addEventListener('resize', mede);
+
+let atual = '';
+function poe(c) {
+  atual = c; guarda('cartucho', c); mostraErro('');
+  for (const b of $('cartas').children) b.setAttribute('aria-pressed', b.dataset.c === c);
+  if (c === 'seu') rodaCodigo(); else E.load({ tatu, vaga, gruta, rolima, casarao }[c]);
+  $('bPausa').textContent = 'Pausa';
+}
+$('cartas').onclick = e => { const b = e.target.closest('button'); if (b) { poe(b.dataset.c); tela.focus({ preventScroll: true }); if (tela.getBoundingClientRect().top < 0) $('console').scrollIntoView({ block: 'start' }); } };
+
+/* ---- toque ---- */
+for (const ev of ['pointerup', 'touchend', 'keydown', 'click']) addEventListener(ev, () => { if (!E.idle) E.sound.unlock(); }, { passive: true });
+const D = ['left', 'right', 'up', 'down'], dir = $('dir'), setas = Object.fromEntries([...dir.querySelectorAll('[data-d]')].map(p => [p.dataset.d, p]));
+let dedo = null;
+const aponta = (e, solta) => {
+  const r = dir.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5, d = Math.hypot(x, y), on = {};
+  if (!solta && d > .09) { on.left = -x > d * .4; on.right = x > d * .4; on.up = -y > d * .4; on.down = y > d * .4; }
+  for (const k of D) { if (!!on[k] !== E.input.touch.has(k)) E.input.press(k, !!on[k]); setas[k].classList.toggle('on', !!on[k]); }
+};
+dir.addEventListener('pointerdown', e => { dedo = e.pointerId; try { dir.setPointerCapture(dedo); } catch { /* ponteiro já solto */ } aponta(e); e.preventDefault(); });
+dir.addEventListener('pointermove', e => { if (e.pointerId === dedo) aponta(e); });
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) dir.addEventListener(ev, e => { if (e.pointerId === dedo) { dedo = null; aponta(e, true); } });
+const botao = (el, act) => {
+  const on = v => { E.input.press(act, v); el.classList.toggle('on', v); };
+  el.addEventListener('pointerdown', e => { try { el.setPointerCapture(e.pointerId); } catch { /* idem */ } on(true); e.preventDefault(); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, () => on(false));
+  el.addEventListener('click', e => { if (!e.detail) { on(true); setTimeout(on, 80, false); } });   // teclado e leitor de tela
+};
+botao($('bA'), 'a'); botao($('bB'), 'b'); $('console').addEventListener('contextmenu', e => e.preventDefault());
+$('bPausa').onclick = () => { E.input.press('start', true); setTimeout(() => { E.input.press('start', false); $('bPausa').textContent = E.paused ? 'Continuar' : 'Pausa'; }, 60); tela.focus({ preventScroll: true }); };
+$('bSom').onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', on); E.sound.mute(!on); guarda('som', on); };
+$('bCrt').onclick = e => { const on = lente.classList.toggle('crt'); e.currentTarget.setAttribute('aria-pressed', on); guarda('crt', on); };
+if (!le('som', true)) $('bSom').click(); if (!le('crt', true)) $('bCrt').click();
+new IntersectionObserver(([i]) => E.sleep(!i.isIntersecting), { threshold: .25 }).observe(tela);
+
+/* ---- oficina ---- */
+const rascunhos = le('rascunhos', {}), codigo = $('codigo'), escolha = $('exemplo');
+escolha.append(...EXEMPLOS.map(x => new Option(x.nome, x.id)));
+const ex = () => EXEMPLOS.find(x => x.id === escolha.value) || EXEMPLOS[0];
+const abre = id => { escolha.value = id; if (!escolha.value) escolha.value = EXEMPLOS[0].id; codigo.value = rascunhos[ex().id] ?? ex().codigo; guarda('exemplo', ex().id); };
+abre(le('exemplo', EXEMPLOS[0].id));
+codigo.oninput = () => { if (codigo.value === ex().codigo) delete rascunhos[ex().id]; else rascunhos[ex().id] = codigo.value; guarda('rascunhos', rascunhos); };
+escolha.onchange = () => abre(escolha.value);
+$('volta').onclick = () => { codigo.value = ex().codigo; codigo.oninput(); };
+function rodaCodigo() {
+  // O código entra como um <script>, para o navegador apontar a linha de um erro de digitação.
+  let falha = ''; const pega = e => { falha = `Linha ${Math.max(1, e.lineno - 1)}: ${e.message.replace(/^Uncaught |Failed to execute .*?: /g, '')}`; e.preventDefault(); };
+  window.__jogo = null; addEventListener('error', pega);
+  const s = document.createElement('script'); s.textContent = `window.__jogo = async function (E, G) { "use strict";\n${codigo.value}\n};`; document.body.append(s); s.remove(); removeEventListener('error', pega);
+  const f = window.__jogo; if (!f) { E.sound.stop(); E.scene = null; return mostraErro(falha || 'Não consegui ler o código.'); }
+  E.load(m => f(m, G));
+}
+$('roda').onclick = () => { poe('seu'); $('console').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); tela.focus({ preventScroll: true }); };
+
+/* ---- folhas de sprites ---- */
+const banco = (modo, faz) => new Promise((ok, no) => {   // IndexedDB: guarda a imagem e os ajustes
+  const a = indexedDB.open('goiaba', 1); a.onupgradeneeded = () => a.result.createObjectStore('folhas', { keyPath: 'id' }); a.onerror = () => no(a.error);
+  a.onsuccess = () => { const t = a.result.transaction('folhas', modo), q = faz(t.objectStore('folhas')); t.oncomplete = () => { ok(q.result); a.result.close(); }; t.onerror = t.onabort = () => { no(t.error); a.result.close(); }; };
+});
+const EXEMPLO = { id: 'exemplo', nome: 'exploradora', url: 'folhas/exploradora.png', ordem: 0, modo: 'grade', w: 18, h: 22, m: 0, s: 0, fundo: '', tol: 0, reduz: 1, anims: { frente: { frames: '0-3', fps: 8 }, costas: { frames: '4-7', fps: 8 }, lado: { frames: '8-11', fps: 8 } } };
+let folhas = [], fo = null, corte = null, pal = null, toca = '', relogio = 0;
+const avisa = m => { $('aviso').textContent = m; };
+const opcoes = f => ({ ...(f.modo === 'json' && f.json ? { json: f.json } : f.modo === 'grade' ? { w: f.w, h: f.h, margin: f.m, spacing: f.s } : {}), ...(f.fundo ? { key: f.fundo, tolerance: f.tol } : {}), ...(f.reduz > 1 ? { reduce: f.reduz } : {}), ...(Object.keys(f.anims).length ? { anims: f.anims } : {}) });
+const registra = () => { E.library = Object.fromEntries(folhas.filter(f => f.image).map(f => [f.nome, { image: f.image, opts: opcoes(f) }])); };
+const grava = f => { const { image, ...resto } = f; return banco('readwrite', b => b.put(resto)).catch(() => avisa('Este navegador não deixou guardar a folha. Ela funciona até você fechar a página.')); };
+const nomeLivre = (n, eu) => { n = n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '') || 'folha'; let k = n, i = 2; while (folhas.some(f => f !== eu && f.nome === k)) k = n + '_' + i++; return k; };
+const botoes = (el, itens, atual, clica) => el.replaceChildren(...itens.map(([v, t]) => { const b = document.createElement('button'); b.textContent = t; b.setAttribute('aria-pressed', v === atual); b.onclick = () => clica(v); return b; }));
+
+function recorta() {
+  corte = null; pal = new G.Palette(); const c = $('papel'), x = c.getContext('2d');
+  try { corte = G.Sheet.from(fo.image, opcoes(fo), pal); avisa(''); } catch (e) { avisa(e.message); }
+  const img = corte?.image, W = img ? img.w : fo.image.width, H = img ? img.h : fo.image.height, larg = c.parentElement.clientWidth || 340, z = Math.max(1, Math.min(8, Math.floor(larg / W) || 1));
+  const t = document.createElement('canvas'); t.width = W; t.height = H; const tx = t.getContext('2d'), d = new ImageData(W, H);
+  if (img) { const o = new Uint32Array(d.data.buffer); img.px.forEach((v, i) => { if (v !== G.CLEAR) o[i] = pal.base[v]; }); tx.putImageData(d, 0, 0); } else tx.putImageData(new ImageData(new Uint8ClampedArray(fo.image.data), W, H), 0, 0);
+  c.width = W * z; c.height = H * z; x.imageSmoothingEnabled = false; x.drawImage(t, 0, 0, W * z, H * z);
+  if (corte) {
+    const usados = new Set(G.parseFrames($('aQuadros').value)); x.font = '600 12px Figtree, sans-serif'; x.textBaseline = 'top';
+    corte.boxes.forEach((b, i) => { const u = usados.has(i); x.strokeStyle = u ? '#ffd58a' : '#ffffff70'; x.lineWidth = u ? 3 : 1; x.strokeRect(b.x * z + .5, b.y * z + .5, b.w * z - 1, b.h * z - 1); if (b.w * z > 22 && b.h * z > 20) { const l = x.measureText(i).width + 6; x.fillStyle = u ? '#ffd58a' : '#0c331eCC'; x.fillRect(b.x * z + 1, b.y * z + 1, l, 15); x.fillStyle = u ? '#3a0c22' : '#fff'; x.fillText(i, b.x * z + 4, b.y * z + 3); } });
+    const n = corte.frames.length; $('resumo').textContent = `${n} ${n === 1 ? 'quadro' : 'quadros'} de ${corte.w}×${corte.h}, ${corte.colors} cores` + (corte.originalColors > corte.colors ? ` (eram ${corte.originalColors})` : '') + (corte.h > 192 || corte.w > 256 ? '. Maior que a tela do jogo, 256×192: diminua a imagem.' : '');
+  } else $('resumo').textContent = '';
+  c.dataset.z = z; const nomes = corte ? Object.keys(corte.anims) : []; if (!nomes.includes(toca)) toca = nomes[0] || ''; botoes($('anims'), nomes.map(n => [n, n]), toca, escolheAnim); registra();
+}
+function escolheAnim(n) { toca = n; const a = corte?.anims[n]; if (a) { $('aNome').value = n; $('aFps').value = Math.round(a.fps); $('aQuadros').value = a.frames.join(', '); } recorta(); }
+function mostraFolha(f) {
+  fo = f; toca = Object.keys(f.anims)[0] || ''; $('fNome').value = f.nome; $('fModo').value = f.modo; $('fModo').querySelector('[value=json]').disabled = !f.json; $('fW').value = f.w; $('fH').value = f.h; $('fM').value = f.m; $('fS').value = f.s; $('fFundo').value = f.fundo; $('fTol').value = f.tol; $('fReduz').value = f.reduz;
+  campos(); $('aNome').value = $('aQuadros').value = ''; $('aFps').value = 8; $('apaga').textContent = 'Apagar folha'; lista(); recorta(); if (toca) escolheAnim(toca);
+}
+const campos = () => { document.querySelectorAll('[data-grade]').forEach(e => { e.hidden = fo.modo !== 'grade'; }); document.querySelector('[data-fundo]').hidden = !fo.fundo; };
+const lista = () => botoes($('fichas'), folhas.map(f => [f.id, f.nome]), fo?.id, id => mostraFolha(folhas.find(f => f.id === id)));
+const num = (id, min, pad) => { const v = Math.round(+$(id).value); return Number.isFinite(v) && $(id).value !== '' ? Math.max(min, v) : pad; };
+for (const id of ['fModo', 'fW', 'fH', 'fM', 'fS', 'fFundo', 'fTol', 'fReduz']) $(id).addEventListener('input', () => {
+  const eraCanto = fo.fundo; Object.assign(fo, { modo: $('fModo').value, w: num('fW', 1, fo.w), h: num('fH', 1, fo.h), m: num('fM', 0, 0), s: num('fS', 0, 0), fundo: $('fFundo').value, tol: Math.min(120, num('fTol', 0, 0)), reduz: +$('fReduz').value });
+  if (!eraCanto && fo.fundo && !fo.tol) $('fTol').value = fo.tol = 12; campos(); recorta(); grava(fo);
+});
+$('fNome').onchange = () => { fo.nome = $('fNome').value = nomeLivre($('fNome').value, fo); lista(); registra(); grava(fo); };
+$('papel').onclick = e => {
+  if (!corte) return; const r = e.currentTarget.getBoundingClientRect(), z = +e.currentTarget.dataset.z, x = (e.clientX - r.left) / z, y = (e.clientY - r.top) / z, i = corte.boxes.findIndex(b => x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h);
+  if (i >= 0) { const q = $('aQuadros'); q.value = q.value.trim() ? q.value.replace(/[\s,]+$/, '') + ', ' + i : i; previa(); recorta(); }
+};
+const previa = () => { const fr = corte && G.parseFrames($('aQuadros').value).filter(i => corte.frames[i]); return fr?.length ? { frames: fr, fps: num('aFps', 1, 8) } : null; };
+$('aQuadros').oninput = recorta;
+$('aNova').onclick = () => { $('aNome').value = $('aQuadros').value = ''; recorta(); $('aNome').focus(); };
+$('aSalva').onclick = () => {
+  const n = $('aNome').value.trim(), a = previa(); if (!n) return avisa('Dê um nome para a animação.'); if (!a) return avisa('Escolha pelo menos um quadro que exista na folha.');
+  Object.defineProperty(fo.anims, n, { value: { frames: a.frames.join(', '), fps: a.fps }, enumerable: true, configurable: true, writable: true }); toca = n; recorta(); grava(fo); avisa(`Animação “${n}” salva.`);
+};
+$('aApaga').onclick = () => { const n = $('aNome').value.trim(); if (!Object.hasOwn(fo.anims, n)) return avisa('Essa animação vem do recorte ou do JSON. Só dá para apagar as que você salvou.'); delete fo.anims[n]; toca = ''; recorta(); grava(fo); avisa(`Animação “${n}” apagada.`); };
+$('apaga').onclick = async e => {
+  const b = e.currentTarget; if (fo.id === 'exemplo') return avisa('A folha de exemplo fica sempre aqui.'); if (b.textContent !== 'Apagar mesmo?') { b.textContent = 'Apagar mesmo?'; return; }
+  const id = fo.id; folhas = folhas.filter(f => f.id !== id); await banco('readwrite', s => s.delete(id)).catch(() => {}); mostraFolha(folhas.at(-1)); avisa('Folha apagada.');
+};
+const texto = f => { const { json, ...o } = opcoes(f), arq = f.arquivo || f.nome + '.png'; return `const ${/^\d/.test(f.nome) ? '_' : ''}${f.nome} = await E.sheet(${JSON.stringify('folhas/' + arq)}, ${JSON.stringify({ ...(json ? { json: 'folhas/' + arq.replace(/\.\w+$/, '.json') } : {}), ...o }, null, 2)});`; };
+$('copia').onclick = async () => { try { await navigator.clipboard.writeText(texto(fo)); avisa('Copiado. Coloque a imagem na pasta folhas/ do projeto e cole no seu jogo.'); } catch { avisa(texto(fo)); } };
+$('testa').onclick = () => { if (!corte) return; abre('folha'); codigo.value = codigo.value.replace(/E\.sheet\((['"`])[^'"`]*\1\)/, `E.sheet('${fo.nome}')`); codigo.oninput(); $('roda').click(); };
+
+/** Primeira tentativa de ajuste, para a folha já aparecer recortada. */
+function adivinha(f, nomeArq) {
+  const { width: w, height: h, data: d } = f.image; let vazio = false; for (let i = 3; i < d.length; i += 4) if (d[i] < 128) { vazio = true; break; }
+  if (!vazio) { f.fundo = 'corner'; f.tol = /\.jpe?g$/i.test(nomeArq) ? 40 : 12; }
+  const mdc = (a, b) => b ? mdc(b, a % b) : a; let g = 0;             // pixel art ampliada: todos os trechos de cor são múltiplos do mesmo número
+  for (let y = 0; y < h && g !== 1; y += Math.max(1, h >> 6)) { let ini = 0; for (let x = 1; x <= w; x++) { const a = (y * w + x) * 4, b = a - 4; if (x === w || d[a] !== d[b] || d[a + 1] !== d[b + 1] || d[a + 2] !== d[b + 2] || d[a + 3] !== d[b + 3]) { g = mdc(g, x - ini); ini = x; } } }
+  if (g > 1 && g <= 16 && [2, 3, 4, 5, 6, 8, 10, 16].includes(g)) f.reduz = g;
+  const m = /(\d{1,3})x(\d{1,3})/i.exec(nomeArq); if (f.json) f.modo = 'json'; else if (m && +m[1] && +m[2] && +m[1] <= w && +m[2] <= h) Object.assign(f, { modo: 'grade', w: +m[1], h: +m[2] });
+  try { const s = G.Sheet.from(f.image, opcoes(f), new G.Palette()); if (f.modo === 'auto') { f.w = s.w * f.reduz; f.h = s.h * f.reduz; } if (f.reduz === 1 && s.h > 110) f.reduz = [2, 3, 4, 5, 6, 8, 10, 16].find(k => s.h / k <= 72) || 16; } catch { /* a pessoa ajusta */ }
+}
+$('arquivo').onchange = async e => {
+  const fs = [...e.target.files], js = fs.filter(f => /\.json$/i.test(f.name) || f.type === 'application/json'), imgs = fs.filter(f => !js.includes(f)); e.target.value = ''; let ok = null; const base = n => n.replace(/\.[^.]+$/, '').toLowerCase();
+  for (const j of js) { // um JSON sozinho vale para a folha aberta
+    try { j.dados = JSON.parse(await j.text()); if (!j.dados.frames) throw 0; } catch { avisa(`“${j.name}” não é um JSON do Aseprite ou do TexturePacker.`); return; }
+    if (!imgs.length) { if (fo.id === 'exemplo') return avisa('Importe primeiro a imagem, ou escolha a imagem e o JSON juntos.'); fo.json = j.dados; fo.modo = 'json'; await grava(fo); return mostraFolha(fo); }
+  }
+  for (const a of imgs) try {
+    const buf = await a.arrayBuffer(), image = await G.readImage(new Blob([buf], { type: a.type })); if (image.width * image.height > 16e6) throw new Error('Imagem grande demais: use até 4096×4096');
+    const f = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nome: nomeLivre(base(a.name)), arquivo: a.name, buf, tipo: a.type, ordem: Date.now(), json: (js.find(j => base(j.name) === base(a.name)) || (imgs.length === 1 && js[0]) || {}).dados, modo: 'auto', w: 16, h: 16, m: 0, s: 0, fundo: '', tol: 0, reduz: 1, anims: {}, image };
+    adivinha(f, a.name); folhas.push(f); ok = f; grava(f);
+  } catch (er) { avisa(`${a.name}: ${er.message}`); return; }
+  if (ok) mostraFolha(ok);
+};
+async function carregaFolhas() {
+  let g = []; try { g = await Promise.race([banco('readonly', b => b.getAll()), new Promise((_, n) => setTimeout(n, 2500))]); } catch { /* sem banco: segue só com o exemplo */ }
+  const salvo = g.find(f => f.id === 'exemplo'); folhas = [{ ...EXEMPLO, ...salvo, url: EXEMPLO.url }, ...g.filter(f => f.id !== 'exemplo').sort((a, b) => a.ordem - b.ordem)];
+  await Promise.all(folhas.map(async f => { try { f.image = await G.readImage(f.url || new Blob([f.buf], { type: f.tipo })); } catch { /* imagem ilegível: some da lista */ } }));
+  folhas = folhas.filter(f => f.image); if (folhas.length) mostraFolha(folhas.at(-1));
+}
+const palco = $('palco').getContext('2d');
+let vePalco = false; new IntersectionObserver(([i]) => { vePalco = i.isIntersecting; }).observe($('palco'));
+setInterval(() => {
+  if (!vePalco) return; palco.clearRect(0, 0, 112, 112); const a = previa() || corte?.anims[toca]; if (!a) return; relogio += .05 * a.fps;
+  const q = corte.frames[a.frames[Math.floor(relogio) % a.frames.length]]; if (!q) return; const z = Math.max(1, Math.floor(104 / Math.max(q.w, q.h))), f = Math.min(1, 104 / Math.max(q.w, q.h)), d = new ImageData(q.w, q.h), o = new Uint32Array(d.data.buffer); q.px.forEach((v, i) => { if (v !== G.CLEAR) o[i] = pal.base[v]; });
+  const t = document.createElement('canvas'); t.width = q.w; t.height = q.h; t.getContext('2d').putImageData(d, 0, 0); palco.imageSmoothingEnabled = false; const w = q.w * (f < 1 ? f : z), h = q.h * (f < 1 ? f : z); palco.drawImage(t, (112 - w) / 2 | 0, (112 - h) / 2 | 0, w, h);
+}, 50);
+
+/* ---- referência ---- */
+$('cores').innerHTML = G.GOIABA.map((c, i) => { const [r, g, b] = [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)); return `<i style="background:${c};color:${r * .3 + g * .6 + b * .1 > 120 ? '#000' : '#fff'}">${i.toString(32)}</i>`; }).join('');
+const LISTA = {
+  Desenho: [['s.rect · line · ellipse · poly · dither', 'Formas básicas e pontilhado'], ['s.ball(x, y, rx, ry, [cores])', 'Volume com luz e sombra'], ['s.sprite(img, x, y, {flipX, angle, scale, solid, map})', 'Espelha, gira, amplia, pisca e troca cores'], ['s.text(texto, x, y, cor, {scale, align, outline})', 'Letras 5×7 com acentos']],
+  Sprites: [['Surface.art(`texto`)', 'Sprite escrito com caracteres'], ['Surface.bake(l, a, s => …)', 'Sprite desenhado por código, uma vez só'], ['img.outline(cor)', 'Contorno automático']],
+  'Folhas de sprites': [['await E.sheet("heroi.png", {w: 16, h: 16})', 'Folha em grade; margin e spacing se houver'], ['await E.sheet("heroi.png", {json: "heroi.json"})', 'Aseprite ou TexturePacker, com tempos e animações'], ['const a = folha.play("andar"); a.update(); a.img', 'Toca a animação'], ['{img: folha.frames[3]}', 'Um quadro serve de bloco no mapa, de parede ou de objeto na estrada']],
+  'Falso 3D': [['new Road().add(100, {curve, hill})', 'Estrada com curvas e morros'], ['road.prop(faixa, img, x, tamanho)', 'Árvores, casas e placas na beira'], ['new Raycaster({map, floor, ceil, fog})', 'O mesmo mapa 2D visto em primeira pessoa'], ['s.floor(img, {x, y, angle, height, horizon})', 'Chão em perspectiva que gira'], ['s.stretch(img, x, y, w, h)', 'Sprite de qualquer tamanho']],
+  'Truques de vídeo': [['screen.gradient(40, [[y, cor], …])', 'Céu em degradê, linha por linha'], ['screen.reflect(y, tempo)', 'Reflexo ondulando na água'], ['screen.light([{x, y, r}], ambiente)', 'Escuridão com focos de luz'], ['screen.shift[linha] = n', 'Entorta a imagem, linha por linha'], ['screen.palette.swap(a, b)', 'Troca de cor sem redesenhar']],
+  'Mapa e física': [['new TileMap({rows, legend})', 'Fase feita de texto, com blocos sólidos e de mão única'], ['mapa.move(corpo)', 'Anda, colide e avisa ground, wall e ceil'], ['mapa.take("P")', 'Acha os marcadores da fase'], ['mapa.set(x, y, "#")', 'Constrói ou quebra durante o jogo']],
+  Mundo: [['world.add({tag, x, y, w, h, update, draw})', 'Personagens e objetos'], ['world.hit(corpo, "tag")', 'Quem encostou em quem'], ['world.run(function* () { yield 60; })', 'Roteiros com pausas: ondas, chefes, cenas'], ['new Camera(…).follow(alvo) · shake(n)', 'Câmera que segue e treme'], ['new Particles().emit(x, y, {…})', 'Faíscas, poeira, estilhaços']],
+  'Som e controles': [['E.sfx({wave, f, t, v})', 'Efeitos com ondas pulse, tri, saw e noise'], ['E.sound.play({bpm, tracks})', 'Música escrita em notas: C4 - E4 .'], ['E.input.x · held("a") · pressed("b")', 'Toque, teclado e controle do mesmo jeito'], ['E.go(cena) · hitstop(n) · save · read', 'Troca de cena, impacto e recordes']],
+};
+$('lista').innerHTML = Object.entries(LISTA).map(([t, l]) => `<div><h3>${t}</h3><dl>${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div>`).join('');
+
+$('sementes').innerHTML = [[10, 15.5], [16, 24.5]].map(([n, r]) => Array.from({ length: n }, (_, i) => { const a = (i + (r > 20) / 2) / n * 360; return `<ellipse rx="3.3" ry="2.1" transform="rotate(${a}) translate(${r})"/>`; }).join('')).join('');
+
+/* ---- partida ---- */
+const comeca = d => { if (d?.rascunhos) { Object.assign(rascunhos, d.rascunhos); abre(d.exemplo); } const c = d?.cartucho || le('cartucho', 'tatu'); poe($('cartas').querySelector(`[data-c="${c}"]`) ? c : 'tatu'); E.start(); };
+window.claude?.hot?.snapshot?.(() => ({ rascunhos, exemplo: escolha.value, cartucho: atual }));
+E.start(); await carregaFolhas();
+if (window.claude?.hot?.ready) window.claude.hot.ready(comeca); else comeca(window.claude?.hot?.data);
+window.goiaba = E;
+</script>
+</body>
+</html>

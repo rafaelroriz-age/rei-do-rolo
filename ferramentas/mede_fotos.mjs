@@ -1,0 +1,11 @@
+// Descobre de que ângulo cada foto do anúncio foi desenhada, comparando a silhueta dela com a do volume. Uso: node ferramentas/mede_fotos.mjs carros.raw
+import { readFileSync } from 'node:fs'; import { Sheet, Palette, Surface, CLEAR } from '../motor/index.js'; import { volume } from '../rolo/volume.js'; import { NACIONAIS } from '../rolo/regras.js';
+const json = JSON.parse(readFileSync(new URL('../rolo/carros.json', import.meta.url))), pal = new Palette(), { w, h } = json.meta.size, F = Sheet.from({ width: w, height: h, data: new Uint8ClampedArray(readFileSync(process.argv[2])) }, { json, colors: 191 }, pal), out = {};
+for (const m of 'h1 h2 h3 h4 h5 s1 s2 s3 s4 s5 c1 c2 c3 c4 c5 alvorada tunado'.split(' ').concat(NACIONAIS, NACIONAIS.map(m => m + '_prep'))) {
+  const alv = m.length > 2, b = m.endsWith('_prep') ? m.slice(0, 2) : alv ? 'c2' : m, o = F.get(alv ? m : m + '_foto'), v = volume(F.get(b + '_lado'), F.get(b + '_tras'), pal), f = alv ? Surface.bake(o.w, o.h, s => s.sprite(o, 0, 0, { flipX: true })) : o, W = f.w, H = f.h; let best = [0];
+  const testa = (a, inc) => { const ca = Math.cos(a), sa = Math.sin(a), si = Math.sin(inc), ci = Math.cos(inc), xs = [], ys = []; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < v.p.length; i += 18) { const X = v.p[i] * ca - v.p[i + 1] * sa, Y = (v.p[i] * sa + v.p[i + 1] * ca) * si - v.p[i + 2] * ci; xs.push(X); ys.push(Y); if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
+    const kx = W / (x1 - x0), ky = H / (y1 - y0), g = new Uint8Array(W * H); xs.forEach((X, i) => { const a = Math.min(W - 1, (X - x0) * kx | 0), b = Math.min(H - 1, (ys[i] - y0) * ky | 0); g[b * W + a] = 1; if (a + 1 < W) g[b * W + a + 1] = 1; if (b + 1 < H) g[b * W + W * 1 + a] = 1; }); let i = 0, u = 0; for (let o = 0; o < W * H; o++) { const p = f.px[o] !== CLEAR; i += p && g[o]; u += p || g[o]; } const pen = Math.abs(Math.log(kx / ky)); const q = i / u - pen * .25; if (q > best[0]) best = [q, a, inc, kx, ky, x0, y0]; };
+  for (let a = 15; a < 60; a += 3) for (let i = 2; i < 24; i += 2) testa(a * Math.PI / 180, i * Math.PI / 180);
+  console.error(m, best.map(q => +q.toFixed(3)).join(' ')); out[m] = best.slice(1).map(q => +q.toFixed(3));
+}
+console.log(JSON.stringify(out).replace(/"/g, ''));
