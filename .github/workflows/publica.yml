@@ -1,0 +1,30 @@
+# A cada envio para main, testa e publica o jogo no GitHub Pages (ramo gh-pages).
+name: publica
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency: { group: publica, cancel-in-progress: true }
+jobs:
+  publica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm test
+      - name: Monta o site
+        run: |
+          mkdir -p _site/jogos
+          cp rolo.html _site/index.html
+          cp -r motor rolo _site/
+          cp jogos/comum.js _site/jogos/
+          touch _site/.nojekyll
+      - name: Envia para gh-pages
+        run: |
+          cd _site
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Publica ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

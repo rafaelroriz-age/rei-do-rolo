@@ -1,6 +1,6 @@
 # Rei do Rolo
 
-Simulador de compra e venda de carros com corrida, golpes e memes de marketplace. Roda no navegador, em celular e computador. O jogo abre em `rolo.html`; o código dele fica em `rolo/`, e o motor (Goiaba) em `motor/`. O que falta antes de vender está em [docs/PENDENCIAS.md](docs/PENDENCIAS.md).
+Simulador de compra e venda de carros com corrida, golpes e memes de marketplace. Roda no navegador, em celular e computador. O jogo abre em `rolo.html`; o código dele fica em `rolo/`, e o motor (Goiaba) em `motor/`. Para jogar: https://rafaelroriz-age.github.io/rei-do-rolo/ (publicado sozinho a cada envio para `main`). O que falta antes de vender está em [docs/PENDENCIAS.md](docs/PENDENCIAS.md).
 
 ## Motor Goiaba
 
