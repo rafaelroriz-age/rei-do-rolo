@@ -241,7 +241,7 @@ test('Rolo: todo carro tem uma marca, e só uma', () => {
 });
 test('Rolo: habilidades pedem ponto e caminho, e mudam as contas só do carro do jogador', () => {
   const g = Ro.novoJogo(new G.Rng(4)), c = Ro.criaCarro(g, new G.Rng(1), 'x8', {}), fora = Ro.criaCarro(g, new G.Rng(1), 'x8', {}); c.defeitos = []; fora.defeitos = []; c.uso = fora.uso = null; g.carros.push(c); Ro.jogador(g);
-  assert.ok(!Ta.aprende(g, 'g1')); Ta.treina(g, 'graxa', 1000); assert.ok(!Ta.aprende(g, 'g6')); const p0 = Ro.conserto(c, 'motor'); for (const k of ['g1', 'g3', 'g5', 'g6', 'g2', 'g4']) assert.ok(Ta.aprende(g, k), k); assert.equal(Ta.pontos(g, 'graxa'), 0);
+  const p0 = Ro.conserto(c, 'motor'); assert.ok(!Ta.aprende(g, 'g1')); Ta.treina(g, 'graxa', 60); assert.ok(Ta.aprende(g, 'g1') && !Ta.aprende(g, 'g2')); Ta.treina(g, 'graxa', 1e4); assert.ok(!Ta.aprende(g, 'g6')); for (let n = 0; n < 40; n++) for (const k of ['g1', 'g2', 'g3', 'g4', 'g5', 'g6']) Ta.aprende(g, k); for (const k of ['g1', 'g2', 'g3', 'g4', 'g5', 'g6']) assert.ok(Ta.cheio(g, k), k); assert.equal(Ta.gastos(g, 'graxa'), 20);
   assert.ok(Ro.conserto(c, 'motor') < p0); assert.equal(Ro.conserto(fora, 'motor'), p0); assert.ok(Ro.ficha(c).pot > Ro.ficha(fora).pot); assert.equal(Ro.ficha(c, true).pot, Ro.ficha(fora).pot); assert.ok(Ro.precoPeca(Ro.PECAS.p_turbo) < Ro.PECAS.p_turbo.preco);
   Ta.fama(g, 'rodadura', 60); assert.ok(!Ta.temFama(g, 'rodadura')); const a0 = Ro.ficha(c).ader; Ta.fama(g, 'rodadura', 60); assert.ok(Ro.ficha(c).ader < a0); Ta.fama(g, 'rodadura', -50); assert.ok(Ta.temFama(g, 'rodadura')); Ta.fama(g, 'rodadura', -50); assert.ok(!Ta.temFama(g, 'rodadura')); Ro.jogador(null);
   for (const q of Object.values(Ta.NO)) for (const d of q.de || []) assert.equal(Ta.NO[d].arvore, q.arvore);
@@ -286,4 +286,10 @@ test('Rolo: no circuito os rivais também batem, rodam no óleo e derrubam cone'
   const { dirigir } = await import('../rolo/corridas.js'); let bateu = 0, desviou = 0, cones = 0;
   for (const s of [3, 8, 21, 40]) { const { E, d } = abre(); const c = { m: 'c5', pecas: [], defeitos: [], sabe: [] }; E.enter(dirigir(E, { modo: 'circuito', carro: c, nivel: 1, semente: s, get: d.pega, ui: d.ui, op: {}, visual: d.visual, fim: () => ({}) })); const cn = E.scene; pilota(E, 'circuito', 1, 9000, () => {}); for (const o of cn.rivais) { bateu += o.bateu?.size || 0; desviou += o.viu?.size || 0; } cones += cn.coisas.filter(q => q.tag === 'cone' && q.dead).length; }
   assert.ok(bateu > 0 && desviou > bateu * 2, `bateu ${bateu} viu ${desviou}`); assert.ok(cones > 0);
+});
+
+test('Rolo: progressão das habilidades: primeiro ponto rápido, árvore cheia demora, e cada fileira pede pontos gastos', () => {
+  const g = Ro.novoJogo(new G.Rng(4)); assert.ok(Ta.NIVEL[0] <= 30); for (const a of Object.keys(Ta.ARVORES)) { const tot = Object.values(Ta.ARVORES[a].nos).reduce((t, n) => t + n.max * n.custo, 0); assert.ok(tot >= 18 && tot <= 22, a + tot); assert.ok(Ta.NIVEL[tot - 1] >= 2800, a); }
+  Ta.treina(g, 'rua', Ta.NIVEL[2]); assert.equal(Ta.pontos(g, 'rua'), 3); assert.ok(Ta.aprende(g, 'r1') && Ta.aprende(g, 'r1')); assert.ok(Ta.liberado('r2')(g) && !Ta.liberado('r4')(g)); assert.ok(Ta.aprende(g, 'r3')); assert.equal(Ta.pontos(g, 'rua'), 0);
+  const v = Ro.novoJogo(new G.Rng(4)); v.tal.tem = { g1: 1, g2: 1, g3: 1, g4: 1, g5: 1, g6: 1 }; assert.equal(Ta.pontos(v, 'graxa'), 0);
 });
