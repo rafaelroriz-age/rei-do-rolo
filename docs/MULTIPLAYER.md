@@ -1,13 +1,36 @@
 # Multiplayer
 
-## O que já funciona
-- **Dois no mesmo aparelho:** um corre, passa o celular, e o outro corre contra a gravação.
-- **Código de desafio** (`rolo/desafio.js`): a prova, o carro e a gravação viram um texto curto. O amigo cola e corre contra você. Não usa servidor.
-- Os dois usam o mesmo carro, então habilidades e dinheiro não contam.
-- O código tem conferência de erro, mas não impede trapaça de quem entende de programação.
+## O que funciona
+- **Sala online**, de 2 a 6 jogadores, cada um no seu aparelho e todos ao mesmo tempo. Quem cria a sala recebe um código de 5 letras e um link de convite (`?sala=ABCDE`).
+- **Neste aparelho**, de 2 a 4, passando de mão em mão. Cada um corre contra a gravação de quem já foi.
+- **Desafio por código**: o resultado, e a gravação nas corridas, viram um texto curto. Não usa rede.
 
-## O que falta para o online ao vivo
-1. Um servidor que junte os jogadores em salas e repasse posições (WebSocket). `arrancada` e `touge` já aceitam um rival vindo de fora pelo parâmetro `desafio`; ao vivo, a fita passa a chegar aos poucos.
-2. Conta de jogador e carro guardado no servidor, para que ninguém invente dinheiro.
-3. Troca de carros entre jogadores (brique online), só depois do item 2.
-4. Moderação de nomes e regras de privacidade.
+## Provas (`rolo/turma.js`)
+| Prova | Ganha quem | Código | Só com amigos |
+|---|---|---|---|
+| Arrancada, Serra, Circuito, Avenida, Serra noite | faz o menor tempo | sim | |
+| Drift, Borrachão, Som | faz mais pontos | sim | |
+| Fuga | escapa da polícia primeiro, ou vai mais longe | | sim |
+| Delivery | entrega antes; batida soma 2 s, moeda tira 0,2 s | | sim |
+| Leilão | lucra mais com lances secretos em cinco carros | | sim |
+| Tem resenha? | acerta mais anúncios, mais rápido | | sim |
+
+Quatro copas somam pontos entre provas (10, 7, 5, 3, 2, 1). O carro é o mesmo para todos.
+
+## Como funciona por dentro
+- `turma.js`: `Trilho` guarda as posições de um jogador. As cenas leem `trilho.em(passo)`, sem saber se é gravação ou ao vivo.
+- `sala.js`: o aparelho do dono guarda o estado e manda uma cópia a cada mudança. Tudo o que chega é conferido.
+- `rede.js`: WebRTC em estrela. O servidor público do PeerJS só apresenta os aparelhos; a partida vai direto de um para o outro.
+- Cada um conta o próprio tempo, então conexão lenta não muda o resultado. Os carros não batem um no outro.
+- Quem cai tem 60 segundos para voltar à mesma vaga. Depois que o primeiro termina, os outros têm de 20 a 100 segundos.
+
+## Limites
+1. O servidor de apresentação e o de desvio (TURN) são gratuitos, de terceiros e sem garantia. Para vender o jogo é preciso ter os próprios: basta trocar os endereços no começo de `rede.js`.
+2. Algumas redes de celular e de empresa barram a ligação direta. O desvio cobre parte dos casos.
+3. Os aparelhos da sala ficam sabendo o endereço de internet uns dos outros. Só mande o convite a conhecidos.
+4. Se o dono sair, a sala acaba.
+5. Quem entende de programação consegue trapacear: não há servidor que confira o resultado.
+6. No link do Claude o online não abre, porque a página de lá não deixa conectar fora. No GitHub Pages abre.
+
+## O que falta
+Conta de jogador, troca de carros entre jogadores, sala com desconhecidos e moderação de nomes. Tudo isso pede servidor próprio.

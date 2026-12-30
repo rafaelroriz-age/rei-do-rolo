@@ -24,7 +24,7 @@ export class Road {
   at(z) { return this.segs[Math.max(0, Math.min(this.segs.length - 1, Math.floor(z / this.seg)))]; }
   height(z) { const s = this.at(z), t = z / this.seg - s.i; return s.y0 + (s.y1 - s.y0) * Math.max(0, Math.min(1, t)); }
   /**
-   * cam = {x, z}: posição lateral e distância. things: objetos móveis [{img, x, z, size, lift, flipX, map}].
+   * cam = {x, z}: posição lateral e distância. things: objetos móveis [{img, x, z, size, lift, flipX, map, label, labelColor}].
    * z da câmera fica atrás do jogador por `road.back`.
    */
   get back() { return this.camHeight * this.depth; }
@@ -55,7 +55,7 @@ export class Road {
       for (const p of [...g.props, ...soltos]) {
         const t = p.z !== undefined ? p.z / seg - g.i : 0, z = (g.i + t) * seg - cam.z; if (z < 60 || p.dead) continue;
         const q = proj(g.y0 + (g.y1 - g.y0) * t, z, o + (o1 - o) * t), w = p.size * q.k, h = w * p.img.h / p.img.w; if (w < 1) continue;
-        s.stretch(p.img, q.x + p.x * q.w - w / 2, q.y - h - (p.lift || 0) * q.k, w, h, { flipX: p.flipX, map: p.map, clip, fog: f ? [fog, f] : undefined });
+        s.stretch(p.img, q.x + p.x * q.w - w / 2, q.y - h - (p.lift || 0) * q.k, w, h, { flipX: p.flipX, map: p.map, clip, fog: f ? [fog, f] : undefined }); if (p.label && w > 9 && q.y - h - 2 < clip) s.text(p.label, q.x + p.x * q.w, Math.max(42, q.y - h - 10), p.labelColor ?? 7, { align: 'center', outline: 0 });
       }
     }
   }

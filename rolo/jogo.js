@@ -7,7 +7,7 @@ import { MARCAS, marcaDe, FREGUES, fregues } from './marcas.js';
 import * as T from './talentos.js';
 import { MOTORES, CAMBIOS, TRACOES, ACERTOS, OPCOES, tracaoDe, numeros } from './swap.js';
 import * as Co from './copas.js';
-import { amigos } from './amigos.js';
+import { amigos, convite } from './amigos.js';
 import { sujeira } from './sujeira.js';
 import { mercado } from './mercado.js';
 import * as Q from './rogue.js';
@@ -396,7 +396,7 @@ export function reiDoRolo(folha) {
       ui.button(6, 352, 244, 44, certeza ? 'Certeza? Toque de novo' : 'Apostar o meu carro', () => { if (!certeza) { certeza = 1; som('step'); return; } apostaCarro(c, r); }, { cor: VERM, off: !!ruim || olheiro && G.dinheiro < olh(), nome: 'Apostar' }); volta(madruga);
     }, { tipo: 'documento', corte: 235 }); };
     const apostaCarro = (c, r) => { const vem = saiDeNoite(MADRUGADA.documento.risco), f = R.ficha(c); delete G.noite.desafio; salva(); const cn = arrancada(E, { carro: c, rival: { m: r.carro.m, cor: r.carro.cor, pot: r.pot, ader: f.ader }, aposta: 'Valendo o documento', semente: rng.int(1, 1e6), get, ui, op, visual, imagem, fim: q => { R.desgasta(c, { pneu: 6, freio: 1, motor: 6 }); const paga = () => { let a; if (q.ganhou) { r.carro.pago = 0; G.carros.push(r.carro); R.registra(G, r.carro); G.provas++; G.metas.racha = true; a = { quadro: 'chave_carro', carro: r.carro, titulo: 'O carro é seu!', cor: 13, quem: 'Rival', cara: 'golp_jaqueta', texto: `Toma a chave do ${nome(r.carro)}. Cuida bem dele... era do meu tio.` }; } else { G.carros = G.carros.filter(o => o !== c); G.propostas = G.propostas.filter(o => o.carro !== c.id); G.contas = G.contas.filter(o => o.carro !== c.id); if (G.usado === c.id) G.usado = G.carros[0]?.id ?? null; a = { quadro: 'pneus', titulo: 'Volta a pé', cor: 11, quem: 'Rival', cara: 'golp_jaqueta', texto: `${q.queimou ? 'Queimou a largada! ' : ''}Passa a chave do ${nome(c)}. Aposta é aposta.` }; } salva(); return a; }; return desfecho(c, vem, paga, q.ganhou ? 'O carro' : null, cidade); } }); E.go(vem ? comSirene(E, cn, sc => sc.eu.d > 230) : cn); };
-    const ini = abertura(); ini.dep = { madruga, virada, eventoN, correN, abordagem, documento, apostaCarro, autuado, ui, get jogo() { return G; }, set jogo(v) { G = v; }, cidade, celular, anuncio, visita, garagem, oficina, leilao, trabalho, pista, evento, corre, visual, pega: get, proposta, metas, habilidades, marcas, pedidos, pergunta, amanhece, suj, leg, copas, copa, correCopa, fichaTec, comAmigos, escolha, opcoes, teclas, abertura, historia, investiga, contas, comeco, recado }; return ini;
+    const ini = abertura(); ini.dep = { madruga, virada, eventoN, correN, abordagem, documento, apostaCarro, autuado, ui, get jogo() { return G; }, set jogo(v) { G = v; }, cidade, celular, anuncio, visita, garagem, oficina, leilao, trabalho, pista, evento, corre, visual, pega: get, proposta, metas, habilidades, marcas, pedidos, pergunta, amanhece, suj, leg, copas, copa, correCopa, fichaTec, comAmigos, escolha, opcoes, teclas, abertura, historia, investiga, contas, comeco, recado }; { const c = convite(); if (c) setTimeout(() => { R.jogador(null); comAmigos.entra(c); }, 600); } return ini;
   };
 }
 /** Carrega a arte e abre o jogo. */
