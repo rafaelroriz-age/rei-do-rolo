@@ -6,12 +6,11 @@
 <meta name="claude:search" content="Motor de jogos retrô 2D que roda no navegador, dentro de um console portátil verde e rosa com cara de goiaba. A pessoa joga cinco cartuchos (plataforma, nave, caverna, corrida em falso 3D e casarão em primeira pessoa), importa folhas de sprites em PNG com recorte e animações, e edita o código do próprio jogo numa oficina com exemplos. Também conhecido como game engine, fantasy console, pixel art, 8 bits, 16 bits.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="capas/tatu.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@400;600;800&family=DM+Mono&display=swap">
 <style>
 :root{color-scheme:light;--polpa:#ff8b98;--casca:#2c9a58;--casca2:#1c7442;--claro:#5cc27a;--vinho:#43102a;--creme:#ffedc2;--semente:#ffd58a;--ink:#3a0c22}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--polpa);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Bagel Fat One",Figtree,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+body{margin:0;background:var(--polpa);color:var(--ink);font:16px/1.55 system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:ui-rounded,system-ui,sans-serif;font-weight:900;line-height:1.05;margin:0;text-wrap:balance}
 h2{font-size:clamp(32px,5vw,46px)}
 button,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--creme);outline-offset:3px}
@@ -34,13 +33,13 @@ main{padding:12px 8px 28px;max-width:1160px;margin:auto}
 .dir{grid-area:dir;justify-self:center;width:min(158px,100%);aspect-ratio:1;touch-action:none;cursor:pointer}
 .dir svg{width:100%;display:block;overflow:visible}.dir .on{fill:var(--semente)}
 .ab{grid-area:ab;justify-self:center;display:flex;gap:12px;align-items:center;rotate:-18deg;touch-action:none}
-.ab button{width:70px;height:70px;border-radius:50%;background:var(--polpa);font:400 28px "Bagel Fat One",sans-serif;color:var(--vinho);box-shadow:0 6px 0 #c04760,inset 0 4px 0 #ffb9c0;touch-action:none;padding:0}
+.ab button{width:70px;height:70px;border-radius:50%;background:var(--polpa);font:900 28px ui-rounded,system-ui,sans-serif;color:var(--vinho);box-shadow:0 6px 0 #c04760,inset 0 4px 0 #ffb9c0;touch-action:none;padding:0}
 .ab button.on{translate:0 5px;box-shadow:0 1px 0 #c04760,inset 0 2px 0 #ffb9c0}.ab span{display:block;rotate:18deg}
 .fruta{position:absolute;right:26px;bottom:74px;width:62px;pointer-events:none}
 .meio{grid-area:meio;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 .meio button{height:44px;padding:0 16px;border-radius:22px;background:var(--casca2);color:#fff;font-weight:600}
 .meio button[aria-pressed=false]{color:#c4e8cf;text-decoration:line-through}
-#erro{grid-area:tela;align-self:end;margin:0 10px 10px;z-index:2;background:var(--creme);color:var(--vinho);padding:12px 14px;border-radius:12px;font:14px/1.45 "DM Mono",monospace;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+#erro{grid-area:tela;align-self:end;margin:0 10px 10px;z-index:2;background:var(--creme);color:var(--vinho);padding:12px 14px;border-radius:12px;font:14px/1.45 ui-monospace,monospace;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
 #erro[hidden]{display:none}
 @media(min-width:760px){main{padding:20px 20px 40px}
   #console{grid-template:"dir tela ab" auto "dir meio ab" auto/minmax(120px,1fr) auto minmax(150px,1fr);padding:20px 16px 26px;border-radius:70px;gap:14px 16px}.fruta{width:96px;right:clamp(24px,5vw,70px);bottom:44px}.ab{gap:10px;margin-bottom:60px}.ab button{width:64px;height:64px}}
@@ -130,7 +129,7 @@ main{padding:12px 8px 28px;max-width:1160px;margin:auto}
 .barra{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
 .barra select,.barra button{height:46px;border-radius:12px;padding:0 16px;font-size:16px;font-weight:600;background:#5f1c3d;color:#fff;border:0}
 .barra select{flex:1 1 200px;max-width:320px}.barra #roda{background:var(--polpa);color:var(--ink);font-weight:800}
-#codigo{display:block;width:100%;height:min(68vh,600px);background:#2a0819;color:#ffe9d2;border:0;border-radius:16px;padding:16px;font:16px/1.5 "DM Mono",ui-monospace,monospace;white-space:pre;overflow:auto;tab-size:2;resize:vertical}
+#codigo{display:block;width:100%;height:min(68vh,600px);background:#2a0819;color:#ffe9d2;border:0;border-radius:16px;padding:16px;font:16px/1.5 ui-monospace,monospace;white-space:pre;overflow:auto;tab-size:2;resize:vertical}
 </style>
 <section class="band" id="oficina">
   <h2>Oficina</h2>
@@ -142,10 +141,10 @@ main{padding:12px 8px 28px;max-width:1160px;margin:auto}
 <style>
 #pecas{background:var(--creme)}
 #cores{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));margin:18px 0 6px;border-radius:14px;overflow:hidden}
-#cores i{aspect-ratio:1;display:grid;place-items:center;font:normal 14px "DM Mono",monospace}@media(max-width:600px){#cores{grid-template-columns:repeat(8,minmax(0,1fr))}}
+#cores i{aspect-ratio:1;display:grid;place-items:center;font:normal 14px ui-monospace,monospace}@media(max-width:600px){#cores{grid-template-columns:repeat(8,minmax(0,1fr))}}
 #lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:30px 40px;margin-top:30px}
-#lista h3{margin:0 0 8px;font:400 24px/1.1 "Bagel Fat One",sans-serif;color:#1c7442}
-#lista dl{margin:0}#lista dt{font:14px/1.4 "DM Mono",monospace;overflow-wrap:anywhere;margin-top:10px;color:#8a1f44}#lista dd{margin:1px 0 0}
+#lista h3{margin:0 0 8px;font:900 22px/1.1 ui-rounded,system-ui,sans-serif;color:#1c7442}
+#lista dl{margin:0}#lista dt{font:14px/1.4 ui-monospace,monospace;overflow-wrap:anywhere;margin-top:10px;color:#8a1f44}#lista dd{margin:1px 0 0}
 </style>
 <section class="band" id="pecas">
   <h2>O que o motor sabe fazer</h2>
@@ -252,7 +251,7 @@ function recorta() {
   if (img) { const o = new Uint32Array(d.data.buffer); img.px.forEach((v, i) => { if (v !== G.CLEAR) o[i] = pal.base[v]; }); tx.putImageData(d, 0, 0); } else tx.putImageData(new ImageData(new Uint8ClampedArray(fo.image.data), W, H), 0, 0);
   c.width = W * z; c.height = H * z; x.imageSmoothingEnabled = false; x.drawImage(t, 0, 0, W * z, H * z);
   if (corte) {
-    const usados = new Set(G.parseFrames($('aQuadros').value)); x.font = '600 12px Figtree, sans-serif'; x.textBaseline = 'top';
+    const usados = new Set(G.parseFrames($('aQuadros').value)); x.font = '600 12px system-ui, sans-serif'; x.textBaseline = 'top';
     corte.boxes.forEach((b, i) => { const u = usados.has(i); x.strokeStyle = u ? '#ffd58a' : '#ffffff70'; x.lineWidth = u ? 3 : 1; x.strokeRect(b.x * z + .5, b.y * z + .5, b.w * z - 1, b.h * z - 1); if (b.w * z > 22 && b.h * z > 20) { const l = x.measureText(i).width + 6; x.fillStyle = u ? '#ffd58a' : '#0c331eCC'; x.fillRect(b.x * z + 1, b.y * z + 1, l, 15); x.fillStyle = u ? '#3a0c22' : '#fff'; x.fillText(i, b.x * z + 4, b.y * z + 3); } });
     const n = corte.frames.length; $('resumo').textContent = `${n} ${n === 1 ? 'quadro' : 'quadros'} de ${corte.w}×${corte.h}, ${corte.colors} cores` + (corte.originalColors > corte.colors ? ` (eram ${corte.originalColors})` : '') + (corte.h > 192 || corte.w > 256 ? '. Maior que a tela do jogo, 256×192: diminua a imagem.' : '');
   } else $('resumo').textContent = '';
