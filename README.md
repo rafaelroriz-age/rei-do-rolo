@@ -138,6 +138,12 @@ As cores vão de 0 a 31 (`motor/paleta.js`). Os índices 32 a 63 ficam livres pa
 
 **Copas** (`rolo/copas.js`): sete copas de três etapas, com regra de entrada e pontos. **Swap e acerto** (`rolo/swap.js`): motor, câmbio, tração e regulagem. **História** (`rolo/historia.js`): cenas e escolhas em `CENAS`. **Dificuldade**: `dificuldade()` em `regras.js`, conforme o imposto. **Com os amigos**: [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
 
+**Nome Sujo, o modo roguelike** (`rolo/rogue.js` regras, `rolo/cartas.js` cartas, `rolo/sujeira.js` telas). Nove cobranças, uma a cada 3 dias; depois de cada uma, uma carta e a semana seguinte. Tudo que muda conta passa por `fx(g, chave)`, que vale 1 fora do modo. O que fica entre partidas (moral, personagens, zica, álbum) está em `rolo-legado`.
+
+**Mercado, acontecimentos e encomendas** (`rolo/eventos.js`), nos dois modos.
+
+**Equilíbrio.** `node ferramentas/economia.mjs` mede o ritmo do dinheiro e `node ferramentas/economia_rogue.mjs` a taxa de vitória do robô. Rode depois de mexer em preço, conserto ou carta. Alvo do robô caprichado: uns R$ 30 mil no dia 10 e R$ 200 mil no dia 30; Nome Sujo entre 45% e 70% sem zica e abaixo de 10% na zica 8.
+
 ## Decisões
 
 - **27/12/2026:** a Steam fica para depois. Por ora o jogo é feito e testado no navegador. Antes de retomar, falta registrar com que ferramenta e licença as folhas de arte foram feitas.

@@ -1,5 +1,6 @@
 // Habilidades (o que você aprende fazendo) e famas ruins (o que o povo fala de você). Só dados e contas, sem desenho.
 // Cada árvore: seis nós com níveis (max). de: precisa de um destes antes. Os efeitos são aplicados em regras.js e jogo.js, pelo código do nó.
+import { fx } from './cartas.js';
 export const ARVORES = {
   graxa: { nome: 'Graxa', cor: [15, 16, 9, 7], ganha: 'Conserte, instale peças, vistorie e trabalhe de mecânico.', nos: {
     g1: { t: 'Chave de Boca', max: 3, d: 'Conserto 4% mais barato por nível.' },
@@ -62,7 +63,7 @@ export const cheio = (g, k) => nivel(g, k) >= NO[k].max;
 export function aprende(g, k) { if (cheio(g, k) || !liberado(k)(g) || pontos(g, NO[k].arvore) < NO[k].custo) return false; g.tal.tem[k] = nivel(g, k) + 1; return true; }
 const ganhos = xp => NIVEL.filter(n => xp >= n).length;
 const avisa = (g, a) => { g.tal.avisos.push(a); g.tal.avisos = g.tal.avisos.slice(-3); };
-export function treina(g, a, n) { if (!g?.tal) return; const antes = ganhos(g.tal.xp[a]); g.tal.xp[a] += n; if (ganhos(g.tal.xp[a]) > antes) avisa(g, { bom: true, aba: a, t: `${ARVORES[a].nome} nível ${ganhos(g.tal.xp[a])}! Toque aqui` }); }
+export function treina(g, a, n) { if (!g?.tal) return; n *= (g.rogue ? 2.5 : 1) * fx(g, 'xp'); n = Math.round(n); const antes = ganhos(g.tal.xp[a]); g.tal.xp[a] += n; if (ganhos(g.tal.xp[a]) > antes) avisa(g, { bom: true, aba: a, t: `${ARVORES[a].nome} nível ${ganhos(g.tal.xp[a])}! Toque aqui` }); }
 /** n > 0 apronta, n < 0 melhora. */
 export function fama(g, k, n) {
   if (!g?.tal) return; const v = g.tal.fama[k] = Math.max(0, Math.min(100, (g.tal.fama[k] || 0) + n));

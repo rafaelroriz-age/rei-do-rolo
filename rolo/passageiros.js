@@ -14,7 +14,7 @@ const GENTE = [['Dona Lurdes', 'mul_vo', 'mul_vo_b', 'sen_vo'], ['Tia Cida', 'mu
   ['Seu Antônio', 'vend_senhor'], ['Kauê', 'comprador'], ['Enzo', 'comprador_anota'], ['MC Marola', 'golp_fuma'], ['Wesley', 'mec_sujo'], ['Sargento Dias', 'policial']];
 /** Coluna do meio do rosto, para o retrato não cortar quem está com mala, bolsa ou criança do lado. */
 const meios = new WeakMap();
-export const meioRosto = (f, cara) => { if (!cara.startsWith('mul_')) return Math.floor(f.w / 2); let m = meios.get(f); if (m === undefined) { let t = 0, n = 0; for (let y = 2; y < 14; y++) for (let x = 0; x < f.w; x++) if (f.pget(x, y) !== 255) { t += x; n++; } meios.set(f, m = Math.round(t / n)); } return m; };
+export const meioRosto = (f, cara) => { if (cara === 'vend_idoso') return 22; if (!cara.startsWith('mul_')) return Math.floor(f.w / 2); let m = meios.get(f); if (m === undefined) { let t = 0, n = 0; for (let y = 2; y < 14; y++) for (let x = 0; x < f.w; x++) if (f.pget(x, y) !== 255) { t += x; n++; } meios.set(f, m = Math.round(t / n)); } return m; };
 /** Uma frase ou rótulo na voz de quem está falando. */
 export const fala = (q, texto) => falaDe(texto, q.cara);
 export const jeitoDe = q => q.cara.startsWith('mul_') && JEITOS[q.jeito].ela || JEITOS[q.jeito].t;
