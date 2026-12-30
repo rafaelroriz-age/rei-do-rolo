@@ -21,18 +21,21 @@ class Porteiro {
 /** Uma ligação: canal firme para o que não pode sumir e canal solto para as posições, em que só a última interessa. */
 class Ligacao {
   constructor(porteiro, outro, cid, ao) {
-    Object.assign(this, { porteiro, outro, cid, ao, viva: true, fila: [] }); const pc = this.pc = new RTCPeerConnection(ICE);
+    Object.assign(this, { porteiro, outro, cid, ao, viva: true, fila: [], meus: {}, dele: {}, passo: 'inicio' }); const pc = this.pc = new RTCPeerConnection(ICE);
     this.firme = pc.createDataChannel('f', { negotiated: true, id: 0 }); this.solto = pc.createDataChannel('s', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 });
     for (const c of [this.firme, this.solto]) c.onmessage = e => { if (typeof e.data !== 'string' || e.data.length > LIMITE) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === 'object') ao.msg(this, m); };
-    this.firme.onopen = () => ao.abriu(this); this.firme.onclose = () => this.fecha(); pc.onicecandidate = e => { if (e.candidate) porteiro.manda(outro, 'CANDIDATE', { candidate: e.candidate.toJSON(), type: 'data', connectionId: cid }); };
+    this.firme.onopen = () => ao.abriu(this); this.firme.onclose = () => this.fecha(); pc.onicecandidate = e => { if (e.candidate?.candidate) this.anota(this.meus, e.candidate.candidate); if (e.candidate) porteiro.manda(outro, 'CANDIDATE', { candidate: e.candidate.toJSON(), type: 'data', connectionId: cid }); };
     pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') this.fecha(); };
   }
+  anota(o, c) { const t = / typ (\w)/.exec(c || '')?.[1]; if (t) o[t] = (o[t] || 0) + 1; }
+  /** Onde a ligação parou, em poucas letras: passo, estado, caminhos daqui e de lá (h: rede local, s: internet, r: desvio). */
+  get laudo() { const j = o => Object.entries(o).map(([k, v]) => k + v).join('') || '0'; return `${this.passo} ${this.pc.iceConnectionState} ${j(this.meus)} ${j(this.dele)}`; }
   sdp() { const d = this.pc.localDescription; return { sdp: { type: d.type, sdp: d.sdp }, type: 'data', connectionId: this.cid }; }
-  async oferece() { await this.pc.setLocalDescription(await this.pc.createOffer()); this.porteiro.manda(this.outro, 'OFFER', this.sdp()); }
+  async oferece() { await this.pc.setLocalDescription(await this.pc.createOffer()); this.porteiro.manda(this.outro, 'OFFER', this.sdp()); this.passo = 'chamou'; }
   async responde(sdp) { await this.pc.setRemoteDescription(sdp); await this.solta(); await this.pc.setLocalDescription(await this.pc.createAnswer()); this.porteiro.manda(this.outro, 'ANSWER', this.sdp()); }
-  async aceita(sdp) { await this.pc.setRemoteDescription(sdp); await this.solta(); }
-  async candidato(c) { if (!this.pc.remoteDescription) { if (this.fila.length < 60) this.fila.push(c); return; } try { await this.pc.addIceCandidate(c); } catch { /* caminho que não serve */ } }
-  async solta() { for (const c of this.fila.splice(0)) await this.candidato(c); }
+  async aceita(sdp) { this.passo = 'atendeu'; await this.pc.setRemoteDescription(sdp); await this.solta(); }
+  async candidato(c, novo = true) { if (novo) this.anota(this.dele, c.candidate); if (!this.pc.remoteDescription) { if (this.fila.length < 60) this.fila.push(c); return; } try { await this.pc.addIceCandidate(c); } catch { /* caminho que não serve */ } }
+  async solta() { for (const c of this.fila.splice(0)) await this.candidato(c, false); }
   manda(m, solto) { const c = solto ? this.solto : this.firme; if (c.readyState !== 'open' || solto && c.bufferedAmount > 4096) return; c.send(JSON.stringify(m)); }
   fecha() { if (!this.viva) return; this.viva = false; try { this.pc.close(); } catch { /* já fechado */ } this.ao.fechou(this); }
 }
@@ -47,7 +50,7 @@ export function abreRede(codigo, ao) {
   return { dono: true, manda(m, para, solto) { if (para !== undefined) l.get(para)?.manda(m, solto); else for (const c of l.values()) c.manda(m, solto); }, corta(de) { l.get(de)?.fecha(); }, fecha() { p.fecha(); for (const c of [...l.values()]) c.fecha(); } };
 }
 export function entraRede(codigo, ao) {
-  const alvo = PREFIXO + codigo; let c = null, fim = false, foi = false, p; const erro = e => { if (fim) return; fim = true; clearTimeout(prazo); p?.fecha(); c?.fecha(); ao.erro(e); }, prazo = setTimeout(() => erro('demorou'), 20000);
+  const alvo = PREFIXO + codigo; let c = null, fim = false, foi = false, p; const erro = e => { if (fim) return; fim = true; clearTimeout(prazo); p?.fecha(); const laudo = c ? c.laudo : p?.abriu ? 'sem oferta' : 'porta fechada'; c?.fecha(); ao.erro(e, laudo); }, prazo = setTimeout(() => erro('demorou'), 20000);
   p = new Porteiro('rolo-' + sorte(3).map(v => v.toString(36)).join(''), { erro, pronto() {
     if (c) return; c = new Ligacao(p, alvo, 'dc_' + sorte(2).map(v => v.toString(36)).join(''), { msg: (_, m) => ao.msg('dono', m), abriu() { foi = true; clearTimeout(prazo); setTimeout(() => p.fecha(), 4000); ao.entrou('dono'); }, fechou() { if (foi) erro('caiu'); } }); c.oferece().catch(() => erro('servidor'));
   }, msg(m) { const q = m.payload || {}; if (m.src !== alvo) return; if (m.type === 'ANSWER' && q.sdp) c.aceita(q.sdp).catch(() => erro('servidor')); if (m.type === 'CANDIDATE' && q.candidate) c.candidato(q.candidate); if (m.type === 'EXPIRE' && !foi) erro('naoexiste'); } });
