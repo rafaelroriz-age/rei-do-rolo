@@ -147,3 +147,12 @@ As cores vão de 0 a 31 (`motor/paleta.js`). Os índices 32 a 63 ficam livres pa
 ## Decisões
 
 - **27/12/2026:** a Steam fica para depois. Por ora o jogo é feito e testado no navegador. Antes de retomar, falta registrar com que ferramenta e licença as folhas de arte foram feitas.
+
+## Marketplace e memes
+
+- `rolo/memes.js`: todas as frases. Para pôr um meme novo, acrescente na lista certa, entre aspas.
+- `rolo/anuncio.js`: fotos com pista, descrição, vendedor e comentários de cada anúncio.
+- `rolo/fotos.js`: pinta as fotos com o próprio carro do jogo.
+- `rolo/mercado.js`: as telas do Rolo Fácil.
+- `docs/MEMES.md`: a auditoria, com o que existia, o que entrou e o que falta.
+

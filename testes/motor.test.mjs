@@ -330,3 +330,29 @@ test('Nome Sujo: duelo com o chefe pelas telas muda a cobrança', () => {
 test('Nome Sujo: sem carro para o duelo, a carta Nome Limpo ainda salva; e o pacto cabe na tela', () => {
   const { E, d } = abre(), g = d.jogo = Rg.comeca({ semente: 2 }); g.rogue.cob = 3; g.dia = g.rogue.vence; g.dinheiro = 10; g.rogue.cartas = ['limpo']; E.enter(d.suj.cobranca()); E.render(); const z = d.ui.zones.filter(q => q.y === 354).at(-1); toque(E, d, q => q === d.ui.zones.filter(w => w.y === 354).at(-1)); assert.ok(z); assert.equal(g.rogue.cob, 4); for (const q of Object.values(Ca.CARTAS)) if (q.r === 3) assert.ok(q.d.length <= 72, q.t);
 });
+
+test('Marketplace: toda pista de foto é verdade, cabe na tela e a lupa acha', async () => {
+  const An = await import('../rolo/anuncio.js'), Me = await import('../rolo/memes.js'), r = new G.Rng(3), g = Ro.novoJogo(new G.Rng(3)), vi = {};
+  for (let i = 0; i < 5000; i++) {
+    const a = Ro.geraAnuncio(g, r), c = a.carro, tinha = [...c.sabe], fs = An.fotos(a); assert.ok(fs.length >= 3 && fs.length <= 7); assert.equal(An.fotos(a), fs);
+    for (const [n, f] of fs.entries()) {
+      assert.ok(f.l.length <= 34, f.l); if (!f.p) continue; vi[f.p] = 1; if (Ro.DEFEITOS[f.p]) assert.ok(c.defeitos.includes(f.p), f.p); else if (f.p === 'km') assert.ok(c.kmReal); else if (f.p === 'placa') assert.equal(a.tipo, 'documento'); else assert.equal(a.tipo, 'sinal');
+      const casa = An.casas(f); assert.ok(casa.length && casa.every(q => q >= 0 && q < 6), f.p); const errada = [0, 1, 2, 3, 4, 5].find(q => !casa.includes(q)); assert.equal(An.lupa(g, a, n, errada, r).achou, undefined); const q = An.lupa(g, a, n, casa[0], r); if (q) { assert.equal(q.achou, f.p); assert.ok(a.notas.length); if (Ro.DEFEITOS[f.p]) assert.ok(c.sabe.includes(f.p)); }
+    }
+    if (a.tipo === 'honesto') assert.ok(!fs.some(f => ['marca', 'outro', 'placa', 'km'].includes(f.p))); assert.ok(a.lupas === undefined || a.lupas >= 0); assert.ok(c.sabe.length >= tinha.length);
+    const d = An.descricao(a); assert.ok(d.every(t => t && !/undefined|\{/.test(t))); An.leuTudo(g, a); assert.ok(c.sabe.every(k => k === 'doc' || c.defeitos.includes(k))); assert.equal(An.leuTudo(g, a), null);
+    if (a.senha) { assert.equal(a.tipo, 'honesto'); const p = a.pede; assert.ok(An.falaSenha(a, r)); assert.ok(a.pede <= p && a.minimo <= a.pede); assert.equal(An.falaSenha(a, r), null); }
+    assert.ok(An.comentarios(a).length >= 2); assert.ok(An.perfil(a).bairro.length <= 8); assert.deepEqual(Ro.migra(JSON.parse(JSON.stringify({ ...g, anuncios: [a] }))).anuncios[0].fotos.length, fs.length);
+  }
+  assert.equal(Object.keys(vi).length, Object.keys(Me.PISTAS).length);
+});
+
+test('Marketplace: todo anúncio desenha todas as fotos e o jogo anda pelas abas', () => {
+  for (const o of [{}, { w: 512, h: 288 }]) { const { E, d } = abre(null, o), g = d.jogo = Ro.novoJogo(new G.Rng(8)), r = new G.Rng(5); g.dinheiro = 9e5; for (let p = 0; p < 5; p++) { E.enter(d.celular(p)); passa(E, 2); E.render(); }
+    for (const a of g.anuncios.slice()) { E.next = null; E.enter(d.anuncio(a)); for (let k = 0; k < 25; k++) { passa(E, 1); E.render(); if (E.scene.tipo !== 'anuncio') break; const z = d.ui.zones.filter(q => q.y < 325), q = d.ui.place(r.pick(z)); E.input.newTaps.push({ x: q.x + 3, y: q.y + 3 }); } passa(E, 2); E.render(); } }
+});
+
+test('Marketplace: a foto escolhida muda quem aparece para comprar', async () => {
+  const Me = await import('../rolo/memes.js'), conta = foto => { let n = 0; for (let s = 0; s < 500; s++) { const r = new G.Rng(s), g = Ro.novoJogo(r); g.efeitos = []; const c = Ro.criaCarro(g, new G.Rng(1), 'h1', {}); c.pago = 1; c.foto = foto; c.venda = Math.round(Ro.valor(c, true)); g.carros.push(c); Ro.geraPropostas(g, r); n += g.propostas.length; } return n; };
+  assert.ok(conta(1) > conta(0)); assert.ok(conta(2) < conta(0)); for (const f of Me.FOTOS_DONO) assert.ok(f.d.length <= 32, f.d); for (const a of Me.AVULSOS) assert.ok(a.t.length <= 18 && a.p.length <= 18 && a.d.length < 170, a.t);
+});
