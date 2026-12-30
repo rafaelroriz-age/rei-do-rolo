@@ -16,10 +16,19 @@ jobs:
       - run: npm test
       - name: Monta o site
         run: |
-          mkdir -p _site/jogos
-          cp rolo.html _site/index.html
-          cp -r motor rolo _site/
-          cp jogos/comum.js _site/jogos/
+          # Cada versão mora na própria pasta: ninguém fica com metade dos arquivos velha e metade nova.
+          # A pasta da versão anterior continua lá, para quem ainda tem a página antiga guardada.
+          V="v-${GITHUB_SHA::7}"
+          mkdir -p "_site/$V/jogos" _site/rolo
+          cp -r motor rolo "_site/$V/"
+          cp jogos/comum.js "_site/$V/jogos/"
+          cp rolo/carros.png rolo/carros.json _site/rolo/
+          sed -e "s#from './motor/#from './$V/motor/#" -e "s#from './rolo/#from './$V/rolo/#" rolo.html > _site/index.html
+          grep -c "$V" _site/index.html
+          if git fetch -q --depth 1 origin gh-pages; then
+            ANT=$(git show FETCH_HEAD:index.html | grep -o 'v-[0-9a-f]\{7\}' | head -1 || true)
+            if [ -n "$ANT" ] && [ "$ANT" != "$V" ]; then git archive FETCH_HEAD "$ANT" | tar -x -C _site; fi
+          fi
           touch _site/.nojekyll
       - name: Envia para gh-pages
         run: |
