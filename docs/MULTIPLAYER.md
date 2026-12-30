@@ -25,8 +25,8 @@ Quatro copas somam pontos entre provas (10, 7, 5, 3, 2, 1). O carro é o mesmo p
 - Quem cai tem 60 segundos para voltar à mesma vaga. Depois que o primeiro termina, os outros têm de 20 a 100 segundos.
 
 ## Limites
-1. O servidor de apresentação e o de desvio (TURN) são gratuitos, de terceiros e sem garantia. Para vender o jogo é preciso ter os próprios: basta trocar os endereços no começo de `rede.js`.
-2. Algumas redes de celular e de empresa barram a ligação direta. O desvio cobre parte dos casos.
+1. O servidor de apresentação (PeerJS) é gratuito, de terceiros e sem garantia. Para vender o jogo é preciso ter o próprio: basta trocar o endereço em `rede.js`.
+2. Não há servidor de desvio (TURN): o gratuito do PeerJS foi desligado. Se as duas redes barram ligação direta, comum em algumas operadoras e empresas, os aparelhos não se acham. O TURN próprio entra em `ICE`, em `rede.js`.
 3. Os aparelhos da sala ficam sabendo o endereço de internet uns dos outros. Só mande o convite a conhecidos.
 4. Se o dono sair, a sala acaba.
 5. Quem entende de programação consegue trapacear: não há servidor que confira o resultado.
