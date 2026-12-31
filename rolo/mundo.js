@@ -2,9 +2,9 @@
 // A física não muda: x vai de -1 a 1 na largura e z anda pela pista. Aqui isso vira curva, morro e distância de verdade.
 import { criaCel, Malha, cor3, VAZIO } from '../motor/cel.js';
 import { hash } from '../jogos/comum.js';
-import { esculpe, temModelo } from './carros3d.js';
+import { esculpe, temModelo, PISTA } from './carros3d.js';
 
-const K = 1 / 1000, LARG = 2, VISTA = 150, CURVA = .5, H = cor3;
+const K = 1 / 1000, LARG = PISTA / 1000, VISTA = 150, CURVA = .5, H = cor3;
 const tema = o => ({ noite: false, nuvens: .7, cidade: false, janelas: false, faixa: H('#ffd97a'), asfalto: H('#5b5f7a'), vias: 3, alcance: [11, 27], tinta: H('#15122b'), sombra: [.56, .55, .74], frio: [.6, .62, .86], quente: [1.13, 1.1, 1.02], astro: [.45, .36, .055, 0], astroCor: H('#fff6cf'), nuvem: H('#ffffff'), ...o, ceu: o.ceu.map(H), montes: o.montes.map(H), neb: H(o.neb), sol: (v => { const m = Math.hypot(...v); return v.map(q => q / m); })(o.sol || [-.55, .75, -.45]), chao: o.chao.map(H) });
 /** chao: [mato claro, mato escuro, meio-fio claro, meio-fio escuro, barranco, calçada]. */
 export const TEMAS = {
@@ -50,7 +50,7 @@ export function criaMundo(E, get, visual) {
   const renasce = () => { const novo = criaCel(E.screen.canvas, renasce); if (!novo) return; cel.canvas.remove(); cel = novo; malhas.clear(); frota.clear(); vivos.clear(); mapa = new WeakMap(); };
   let cel = criaCel(E.screen.canvas, renasce); if (!cel) return null; const pal = E.screen.palette, malhas = new Map(), pega = k => { let m = malhas.get(k); if (!m) malhas.set(k, m = cel.sobe(M[k]())); return m; };
   // quem é cada sprite que as pistas usam
-  const nomes = new Map([['feno', 'feno'], ['pneus_muro', 'pneus'], ['concreto', 'concreto'], ['semaforo', 'semaforo'], ['faixa', 'portico'], ['cone', 'cone'], ['barreira', 'barreira'], ['pedras', 'pedra'], ['moeda', 'moeda'], ['oleo', 'oleo']].map(([a, b]) => [get(a), b])), placas = new Set(['curva', 'setas', 'pare'].map(get)), REF = { feno: 900, pneus: 900, concreto: 900, semaforo: 1000, portico: 5200, cone: 260, barreira: 620, pedra: 600, moeda: 230, oleo: 700, arvore: 1700, pinheiro: 1500, cerejeira: 1500, poste: 900, lampiao: 620, grade: 760 };
+  const nomes = new Map([['feno', 'feno'], ['pneus_muro', 'pneus'], ['concreto', 'concreto'], ['semaforo', 'semaforo'], ['faixa', 'portico'], ['cone', 'cone'], ['barreira', 'barreira'], ['pedras', 'pedra'], ['moeda', 'moeda'], ['oleo', 'oleo']].map(([a, b]) => [get(a), b])), placas = new Set(['curva', 'setas', 'pare'].map(get)), REF = { feno: 900, pneus: 900, concreto: 900, semaforo: 1000, portico: 7000, cone: 260, barreira: 620, pedra: 600, moeda: 230, oleo: 700, arvore: 1700, pinheiro: 1500, cerejeira: 1500, poste: 900, lampiao: 620, grade: 760 };
   let escala = 2, tempos = [], antes = 0, usado = false, quadros = 0; const luzes = new Float32Array(32);
   /* ---- frota: um modelo por carro diferente, feito quando ele aparece e guardado ---- */
   const frota = new Map(), passo = new WeakMap(), carro3d = (c, orc) => {
@@ -87,8 +87,8 @@ export function criaMundo(E, get, visual) {
   const estrada = (r, s, cam, things) => {
     if (!cel.vivo) return false; const q = traca(r); if (!q.m) { mapa.delete(r); return estrada(r, s, cam, things); } usado = true; quadros++;
     const agora = performance.now(), dt = agora - antes; antes = agora; if (dt > 4 && dt < 120) tempos.push(dt); if (tempos.length >= 100) { const m = tempos.sort((a, b) => a - b)[60]; tempos = []; if (m > 21 && escala > 1) escala = Math.max(1, escala * .78); }
-    const T = TEMAS[r.tema], w = s.w, h = s.h, larga = w > 300, foco = larga ? 235 : 192, D = foco / 100, op = r.quadro3d || {}, base = op.base ?? h * .67, pz = cam.z + r.back, j = em(q, pz, cam.x), frente = em(q, pz + 1500, 0), dir = j.a + (frente.a - j.a) * .4;
-    const morro = Math.max(-70, Math.min(56, j.d * foco * .5)), hz = h * r.horizon + morro, alt = (base - hz) / 100, Dc = D + .84, C = [j.x - Math.sin(dir) * Dc, j.y + alt, j.z - Math.cos(dir) * Dc]; // o carro fica centrado em j; a traseira dele cai na linha `base`
+    const T = TEMAS[r.tema], w = s.w, h = s.h, larga = w > 300, foco = larga ? 212 : 168, PX = 84, D = foco / PX, op = r.quadro3d || {}, base = op.base ?? h * .67, pz = cam.z + r.back, j = em(q, pz, cam.x), frente = em(q, pz + 1500, 0), dir = j.a + (frente.a - j.a) * .4;
+    const morro = Math.max(-70, Math.min(56, j.d * foco * .5)), hz = h * r.horizon + morro, alt = (base - hz) / PX, Dc = D + .69, C = [j.x - Math.sin(dir) * Dc, j.y + alt, j.z - Math.cos(dir) * Dc]; // o carro fica centrado em j; a traseira dele cai na linha `base`
     const grupos = new Map(), poe = (k, x, y, z, a, e, d, t = 0, ex = e, ez = e) => { const m = pega(k); let l = grupos.get(m); if (!l) grupos.set(m, l = []); const c = t ? .9 + hash(t, 3) * .2 : 1; l.push(x, y, z, a, ex, e, ez, d, c, c, c, hash(t, 11)); }, chapas = [], focos = [];
     const i0 = Math.max(0, Math.floor(pz / r.seg) - 14), i1 = Math.min(q.n - 1, i0 + VISTA + 14);
     const manchas = [], orc = { n: 1 }, nome = (p, o, v) => {
@@ -98,8 +98,8 @@ export function criaMundo(E, get, visual) {
     const coloca = (c, o, giro, tom, dy = 0) => { const v = carro3d(c, orc); if (!v) return null; const k = T.noite ? tom : 1, a = o.a + giro; let l = grupos.get(v.m); if (!l) grupos.set(v.m, l = []); l.push(o.x, o.y + dy, o.z, a, 1, 1, 1, o.d * Math.cos(giro), k, k, k, l.length * .37 % 1); manchas.push([o, v.larg * 1.2, v.comp * .95, a]); return v; };
     let fantasma = 0; const carroNaPista = (p, z) => {
       let u = p.x; const dz = (z - pz) * K; if (p.label) { // amigo no mesmo lugar que você: aparece ao lado, sem um carro entrar no outro
-        const du = u - cam.x, f = Math.max(0, 1 - Math.max(0, Math.abs(dz) - 1.5) / 1.5) * Math.max(0, 1 - Math.max(0, Math.abs(du) - .3) / .4); u += f * [-.42, .42, -.84, .84, -1.26][fantasma++ % 5]; }
-      const o = em(q, z, u); let vira = p.giro || 0; if (p.giro === undefined && p.v) { const m = passo.get(p) || { x: p.x, g: 0 }; m.g += (Math.max(-.22, Math.min(.22, Math.atan2((p.x - m.x) * LARG, Math.abs(p.v) * K || .1))) * Math.sign(p.v) - m.g) * .2; m.x = p.x; passo.set(p, m); vira = m.g; }
+        const du = u - cam.x, f = Math.max(0, 1 - Math.max(0, Math.abs(dz) - 1.3) / 1.3) * Math.max(0, 1 - Math.max(0, Math.abs(du) - .2) / .3); u += f * [-.28, .28, -.56, .56, -.84][fantasma++ % 5]; }
+      const o = em(q, z, u); let vira = p.giro || 0; if (p.giro === undefined && p.v) { const m = passo.get(p) || { x: p.x, g: 0 }; m.g += (Math.max(-.15, Math.min(.15, Math.atan2((p.x - m.x) * LARG, Math.abs(p.v) * K || .1))) * Math.sign(p.v) - m.g) * .2; m.x = p.x; passo.set(p, m); vira = m.g; }
       if (dz < 7) orc.n = Math.max(orc.n, 1); const v = coloca(p.carro, o, vira + (p.vem ? Math.PI : 0), 1.5); if (v) nome(p, o, v);
     };
     const objeto = (p, z, solto) => {
@@ -107,6 +107,7 @@ export function criaMundo(E, get, visual) {
       if (tipo === 'predio') { const k = Math.floor(hash(o.i, u > 0 ? 3 : 8) * PREDIOS.length), f = Math.sign(u); poe('predio' + k, o.x + Math.cos(o.a) * f * .6, o.y, o.z - Math.sin(o.a) * f * .6, o.a + (hash(o.i, 5) > .5 ? 0 : Math.PI), .85 + hash(o.i, 6) * .4, o.d, t, 1, 1); return; }
       if (tipo === 'poste' || tipo === 'lampiao') { const f = u > 0 ? 0 : Math.PI, L = tipo === 'poste' ? .78 : .38; poe(tipo, o.x, o.y, o.z, o.a + f, e, f ? -o.d : o.d, 0); if (T.noite) focos.push([o.x - Math.cos(o.a) * Math.sign(u) * L * 1.6, o.y, o.z + Math.sin(o.a) * Math.sign(u) * L * 1.6, tipo === 'poste' ? 2.5 : 1.9]); return; }
       if (tipo === 'grade') { poe(tipo, o.x, o.y, o.z, o.a + (u > 0 ? 0 : Math.PI), 1, u > 0 ? o.d : -o.d, 0); return; } if (tipo === 'moeda') { poe(tipo, o.x, o.y + .06, o.z, E.frame * .08 + z * .001, e, o.d); return; }
+      if (tipo === 'portico') { poe(tipo, o.x, o.y, o.z, o.a, 1, o.d, t, LARG / 2, 1); return; }
       if (tipo) { const v = !solto && hash(t, 2) > .5; poe(tipo, o.x, o.y, o.z, o.a + (v ? Math.PI : 0), e, v ? -o.d : o.d, solto ? 0 : t); return; }
       if (placas.has(p.img)) { const W = p.size * K * 1.15, H = W * p.img.h / p.img.w; for (const x of W > .5 ? [-.36, .36] : [0]) poe('placa', o.x + Math.cos(o.a) * x * W, o.y, o.z - Math.sin(o.a) * x * W, o.a, 1, o.d); chapas.push({ img: p.img, x: o.x, y: o.y + .3, z: o.z, w: W, h: H, giro: o.a, vira: true, flipX: p.flipX }); return; }
       // o que não tem modelo fica como sprite em pé
@@ -118,7 +119,7 @@ export function criaMundo(E, get, visual) {
     for (const [o, w, c, a] of manchas) poe('mancha', o.x, o.y, o.z, a, 1, o.d * Math.cos(a - o.a), 0, w, c);
     const rumo = j.a + (eu?.giro || 0); luzes.fill(0); if (T.noite) focos.map(f => [f, Math.hypot(f[0] - j.x, f[2] - j.z) - ((f[0] - j.x) * Math.sin(dir) + (f[2] - j.z) * Math.cos(dir)) * .4]).sort((a, b) => a[1] - b[1]).slice(0, 8).forEach(([f], i) => luzes.set(f, i * 4));
     const k = E.screen.canvas.clientHeight * (globalThis.devicePixelRatio || 1) / h || 2, n = q.POR;
-    const ok = cel.quadro({ w, h, escala: Math.min(k, escala), cam: { pos: C, yaw: dir, foco, hz }, tema: T, fixas: [{ m: q.m, de: i0 * n, n: (i1 - i0) * n }], grupos, chapas, luzes, jogador: { pos: [j.x + Math.sin(rumo) * .55, j.y, j.z + Math.cos(rumo) * .55], dir: [Math.sin(rumo), 0, Math.cos(rumo)] }, tempo: E.frame, pal, fade: s.fade }); return ok;
+    const ok = cel.quadro({ w, h, escala: Math.min(k, escala), cam: { pos: C, yaw: dir, foco, hz }, tema: T, fixas: [{ m: q.m, de: i0 * n, n: (i1 - i0) * n }], grupos, chapas, luzes, jogador: { pos: [j.x + Math.sin(rumo) * .42, j.y, j.z + Math.cos(rumo) * .42], dir: [Math.sin(rumo), 0, Math.cos(rumo)] }, tempo: E.frame, pal, fade: s.fade }); return ok;
   };
   M.mancha ??= () => { const m = new Malha(), n = 16; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832; m.tri([0, .008, 0], [Math.cos(a) * .5, .008, Math.sin(a) * .5], [Math.cos(b) * .5, .008, Math.sin(b) * .5], '#1b1934', 4, [0, 1, 0]); } return m; };
   const m3 = { estrada, rodas: null, escape: null, topo: 0, get cel() { return cel; }, get escala() { return escala; }, set escala(v) { escala = v; tempos = []; }, ligado: true,

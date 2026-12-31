@@ -5,9 +5,15 @@ import { Malha, cor3 } from '../motor/cel.js';
 import { PERFIS } from './perfis.js';
 import { RODAS, KIT } from './carrocerias.js';
 
-const ESC = 1 / 70, lin = (a, b, t) => a + (b - a) * t, prende = (v, a, b) => Math.max(a, Math.min(b, v));
+const ESC = 1 / 87, lin = (a, b, t) => a + (b - a) * t, prende = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Comprimento de um carro nas unidades da pista: é a distância em que dois para-choques se encostam. DO_LADO: abaixo disso os carros estão emparelhados. */
-export const COMPRIDO = 1450, DO_LADO = 950;
+export const COMPRIDO = 1330, DO_LADO = 900;
+/** Meia largura das pistas, nas unidades da estrada: cabem quatro carros lado a lado, com folga. LADO: distância lateral em que dois carros se tocam. */
+export const PISTA = 2700, LADO = .245;
+/** Dois carros se tocando: um afasta o outro aos poucos. Devolve 0 (nada), 1 (lado a lado), 2 (p bateu atrás de o) ou 3 (o bateu atrás de p). */
+export const encosta = (p, o) => { const dz = o.z - p.z, dx = p.x - o.x, sobra = LADO - Math.abs(dx); if (Math.abs(dz) >= COMPRIDO || sobra <= 0) return 0; const s = Math.sign(dx) || 1, q = Math.min(.018, sobra * .3 + .002); p.x += s * q; o.x -= s * q; return Math.abs(dz) < DO_LADO || sobra < .06 ? 1 : dz > 0 ? 2 : 3; };
+/** Empurrão que se espalha por alguns quadros, em vez de um pulo. */
+export const empurra = p => { const q = (p.emp || 0) * .18; p.x += q; p.emp = Math.abs(p.emp || 0) < .004 ? 0 : p.emp - q; };
 const TINTA3D = { vermelho: '#cf3530', laranja: '#f0862a', amarelo: '#f4c22f', verde: '#38a463', azul: '#2f6fc4', roxo: '#7a55b0', branco: '#f2f3f6', preto: '#383a44' };
 const VIDRO = '#3d5166', BRILHO = '#8fb0c4', PRETO = '#1b1b26', BORRACHA = '#25252f', PRATA = '#c3c8d2', LANT = '#e2322e', FAROL = '#fff4cf', PLACA = '#e9ebf0', CROMO = '#d9dee8', PLAST = '#3a3b46';
 /**

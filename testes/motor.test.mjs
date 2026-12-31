@@ -200,7 +200,7 @@ test('Rolo: polícia: risco sobe com a fama, multa em dobro na fuga, pátio com 
 });
 test('Rolo: madrugada: racha, touge e viaduto vão da aposta ao desfecho, com e sem polícia', () => {
   let abordou = 0, pagou = 0, preso = 0, livre = 0; const bot = { avenida: 'avenida', serra: 'touge', viaduto: 'arrancada' };
-  for (const k of ['avenida', 'serra', 'viaduto']) for (let s = 1; s <= 6; s++) { const { E, d, g, c } = naNoite(s); g.noite.procurado = s % 3 ? 0 : 5; const d0 = g.dinheiro; E.enter({}); d.correN(k, 0, c); passa(E, 30); assert.ok(g.dinheiro < d0); assert.ok(pilota(E, bot[k], 1, 12000, i => { if (i % 300 === 0) E.render(); }) < 12000, k); passa(E, 34);
+  for (const k of ['avenida', 'serra', 'viaduto']) for (let s = 1; s <= 12; s++) { const { E, d, g, c } = naNoite(s); g.noite.procurado = s % 3 ? 0 : 5; const d0 = g.dinheiro; E.enter({}); d.correN(k, 0, c); passa(E, 30); assert.ok(g.dinheiro < d0); assert.ok(pilota(E, bot[k], 1, 12000, i => { if (i % 300 === 0) E.render(); }) < 12000, k); passa(E, 34);
     if (E.scene.tipo === 'abordagem') { abordou++; const foge = s % 2; toque(E, d, z => z.y === (foge ? 310 : 356)); if (foge) { assert.ok(E.scene.fuga); assert.ok(pilota(E, 'avenida', 1, 9000, i => { if (i % 200 === 0) E.render(); }) < 9000); passa(E, 34); if (c.preso) preso++; else livre++; } } for (let i = 0; i < 6 && E.scene.tipo === 'recado'; i++) toque(E, d, () => true); assert.ok(['eventoN', 'cidade', 'recado'].includes(E.scene.tipo), E.scene.tipo); if (g.metas.racha) pagou++; assert.equal(g.noite.n, 1); }
   assert.ok(abordou > 2, 'abordagens ' + abordou); assert.ok(pagou > 3, 'prêmios ' + pagou); assert.ok(preso + livre > 0);
 });
@@ -409,7 +409,7 @@ test('Carros 3D: todos os modelos viram malha fechada, na escala da pista, com p
     assert.ok(temModelo(m), m); const de = esculpe({ m, pecas: [] }), novo = esculpe({ m, cor: 'azul', pecas: ['p_aerofolio', 'p_slick', 'p_rebaixa'], uso: { f: 90, l: 90, t: 90 } }, true);
     for (const q of [de, novo]) { assert.ok(q.malha.v.length > 12 * 3000 && q.malha.v.length < 12 * 16000, m + ' ' + q.malha.v.length / 12); assert.ok(q.malha.v.every(Number.isFinite), m); }
     let baixo = 9; for (let i = 1; i < de.malha.v.length; i += 12) baixo = Math.min(baixo, de.malha.v[i]); assert.ok(Math.abs(baixo) < .03, `${m} flutua ou afunda: ${baixo}`);
-    assert.ok(de.larg > .6 && de.larg < .86, m); if (m !== 'lim') { menor = Math.min(menor, de.comp); maior = Math.max(maior, de.comp); }
+    assert.ok(de.larg > .48 && de.larg < .7, m); if (m !== 'lim') { menor = Math.min(menor, de.comp); maior = Math.max(maior, de.comp); }
   }
-  assert.ok(menor > 1.2 && maior < 2 && COMPRIDO / 1000 > menor && COMPRIDO / 1000 < maior);
+  assert.ok(menor > .95 && maior < 1.6 && COMPRIDO / 1000 > menor && COMPRIDO / 1000 < maior);
 });
