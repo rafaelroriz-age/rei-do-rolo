@@ -120,23 +120,20 @@ export function criaVisual(folha, pal) {
       const nome = vista === 'foto' ? foto(c) : tun ? 'c2_' + vista : MODELOS[c.m][vista]; img = FEITOS[c.m] && !tun && !PINTA_DEPOIS.has(c.m) ? montado(c.m, vista, c.cor || FEITOS[c.m].cor) : c.cor ? pinta(nome, get(nome), c.cor) : get(nome);
       if (c.m !== 'alv') { img = veste(img, c, vista); if (c.pecas.includes('p_rebaixa')) img = baixa(img, c, vista, c.pecas.includes('p_aerofolio') && !JA_TEM_ASA.has(c.m) ? 4 : 0); }
     }
-    if (!(vista === 'foto' && FEITOS[c.m] && c.m !== 'alv')) img = amassa(img, vista, marcas(c), vista === 'foto' && (c.m === 'alv' || kit && !!KIT[c.m].num)); if (cache.size > 500) cache.clear(); cache.set(k, img); if (vista === 'tras') donos.set(img, { c, g: 0 }); return img;
+    if (!(vista === 'foto' && FEITOS[c.m] && c.m !== 'alv')) img = amassa(img, vista, marcas(c), vista === 'foto' && (c.m === 'alv' || kit && !!KIT[c.m].num)); if (cache.size > 500) cache.clear(); cache.set(k, img); return img;
   };
-  /** De quem é cada desenho de traseira ou de frente, e virado quanto: o mundo 3D usa para escolher o ângulo. */
-  const donos = new WeakMap();
   const giros = new Map(), guarda = (k, f) => { let v = giros.get(k); if (!v) { if (giros.size > 700) giros.clear(); giros.set(k, v = f()); } return v; };
   const DIRS = 32, tun = c => c.m === 'alv' && preparado(c) ? 'c2' : c.m;
   /** O carro visto de cima, em uma de 32 direções. a = 0 aponta para a direita da tela e cresce no sentido do relógio. */
   const deCima = (c, a, escala = .42) => { const i = ((Math.round(a / Math.PI / 2 * DIRS) % DIRS) + DIRS) % DIRS; return guarda(`${chave(c)}|${escala}|${i}`, () => gira(volumeDe(c), i / DIRS * Math.PI * 2, { pal, escala })); };
-  /** O mesmo desenho, visto `g` radianos mais de lado. Só fabrica um ângulo novo se orc.n deixar; senão devolve o que já tem. */
-  const gira3d = (img, g, orc) => { const d = donos.get(img); if (!d) return img; const i = Math.max(-12, Math.min(12, Math.round((d.g + g) / .18) * 2)), k = chave(d.c) + (d.f ? '|f' : '|d') + i; if (i && !giros.has(k)) { if (orc.n < 1) return img; orc.n--; } return d.f ? deFrente(d.c, i * .09) : atravessado(d.c, i * .09); };
-  const largura = img => { const d = donos.get(img); return d ? imagem(d.c, 'tras').w : img.w; };
   /** O carro visto de trás e atravessado `g` radianos (derrapando). g = 0 é o próprio desenho da traseira. */
-  const atravessado = (c, g) => { const i = Math.max(-12, Math.min(12, Math.round(g / .09))); if (!i) return imagem(c, 'tras'); return guarda(`${chave(c)}|d${i}`, () => { const v = volumeDe(c); const alto = v.H - (v.asa ? 8 : 0); return marca(c, i * .09, 0, apara(gira(v, -Math.PI / 2 + i * .09, { pal, incl: .13, escala: get(tun(c) + '_tras').h / alto }))); }); };
+  const atravessado = (c, g) => { const i = Math.max(-12, Math.min(12, Math.round(g / .09))); if (!i) return imagem(c, 'tras'); return guarda(`${chave(c)}|d${i}`, () => { const v = volumeDe(c); const alto = v.H - (v.asa ? 8 : 0); return apara(gira(v, -Math.PI / 2 + i * .09, { pal, incl: .13, escala: get(tun(c) + '_tras').h / alto })); }); };
   /** O carro vindo na sua direção. */
-  const deFrente = (c, g = 0) => { const i = Math.max(-12, Math.min(12, Math.round(g / .09))); return guarda(`${chave(c)}|f${i}`, () => { const v = volumeDe(c); return marca(c, i * .09, 1, apara(gira(v, Math.PI / 2 + i * .09, { pal, incl: .13, escala: get(tun(c) + '_tras').h / (v.H - (v.asa ? 8 : 0)) }))); }); }, marca = (c, g, f, img) => { donos.set(img, { c, g, f }); return img; };
+  const deFrente = (c, g = 0) => { const i = Math.max(-12, Math.min(12, Math.round(g / .09))); return guarda(`${chave(c)}|f${i}`, () => { const v = volumeDe(c); return apara(gira(v, Math.PI / 2 + i * .09, { pal, incl: .13, escala: get(tun(c) + '_tras').h / (v.H - (v.asa ? 8 : 0)) })); }); };
   const pintado = (nome, cor) => { const k = nome + '|' + cor; if (!cor) return get(nome); if (!cache.has(k)) cache.set(k, pinta(nome, get(nome), cor)); return cache.get(k); };
   /** Prepara um ângulo por vez (n = 0, 1, 2…) durante a contagem, para o jogo não engasgar na primeira curva. */
   const aquece = (c, vista, n) => { if (vista === 'cima') { if (n < DIRS) deCima(c, n / DIRS * Math.PI * 2); } else if (n < 25) atravessado(c, (n - 12) * .09); };
-  return { imagem, pintado, deCima, atravessado, deFrente, gira3d, largura, aquece, DIRS };
+  /** Um carro na pista: o mundo 3D usa `carro`; o desenho só é fabricado se a pista for a de falso 3D. */
+  const naPista = (c, vem, resto = {}) => Object.defineProperty({ carro: c, vem: !!vem, ...resto }, 'img', { get: () => vem ? deFrente(c) : imagem(c, 'tras'), enumerable: false, configurable: true });
+  return { naPista, chave, preparado, imagem, pintado, deCima, atravessado, deFrente, aquece, DIRS };
 }

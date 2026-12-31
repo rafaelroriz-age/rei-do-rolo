@@ -107,7 +107,9 @@ Na página, a seção "Folhas de sprites" faz esses ajustes na tela, e "Copiar c
 
 ## Mundo 3D em cel shading
 
-As corridas do Rei do Rolo têm um mundo 3D de verdade atrás dos pixels. `motor/cel.js` desenha em WebGL2 numa segunda tela, com luz em faixas, contorno a tinta, sombra e faróis. `rolo/mundo.js` traz os cenários, as árvores, os prédios e as placas. Os carros continuam sendo os sprites da folha, e o painel continua em pixels, por cima.
+As corridas do Rei do Rolo têm um mundo 3D de verdade atrás dos pixels. `motor/cel.js` desenha em WebGL2 numa segunda tela, com luz em faixas, contorno a tinta, sombra e faróis. `rolo/mundo.js` traz os cenários, as árvores, os prédios e as placas. `rolo/carros3d.js` esculpe os 65 carros: o contorno vem do desenho de lado (`rolo/perfis.js`, medido por `ferramentas/mede_perfil.py`) e os detalhes vêm da ficha de cada modelo. Pintura, peças, preparação e batidas aparecem no modelo. Garagem, anúncios e as outras provas continuam com os sprites, e o painel continua em pixels, por cima.
+
+Para ver os carros sem jogar, abra `ferramentas/carros3d.html?m=h1,c4&ang=30` num servidor local.
 
 - Pista com `r.tema` sai em 3D; pista sem tema continua no falso 3D.
 - Sem WebGL2, ou com "Mundo 3D" desligado nas Opções, a corrida volta sozinha para o falso 3D. As regras e a física são as mesmas.

@@ -402,3 +402,14 @@ test('Mundo 3D: assume a pista com tema e devolve ao falso 3D quando não dá', 
   assert.equal(r.em3d(s), false); r.tema = 'dia'; assert.equal(r.em3d(s), true); r.draw(s, { x: 0, z: 0 }, []); assert.equal(pista.length, 1);
   s.mundo.ligado = false; assert.equal(r.em3d(s), false); s.mundo.ligado = true; s.mundo.cel.vivo = false; assert.equal(r.em3d(s), false); assert.equal(r.em3d({}), false);
 });
+
+test('Carros 3D: todos os modelos viram malha fechada, na escala da pista, com pintura, peças e batidas', async () => {
+  const { esculpe, temModelo, COMPRIDO } = await import('../rolo/carros3d.js'); let menor = 9, maior = 0;
+  for (const m of Object.keys(Ro.MODELOS)) {
+    assert.ok(temModelo(m), m); const de = esculpe({ m, pecas: [] }), novo = esculpe({ m, cor: 'azul', pecas: ['p_aerofolio', 'p_slick', 'p_rebaixa'], uso: { f: 90, l: 90, t: 90 } }, true);
+    for (const q of [de, novo]) { assert.ok(q.malha.v.length > 12 * 3000 && q.malha.v.length < 12 * 16000, m + ' ' + q.malha.v.length / 12); assert.ok(q.malha.v.every(Number.isFinite), m); }
+    let baixo = 9; for (let i = 1; i < de.malha.v.length; i += 12) baixo = Math.min(baixo, de.malha.v[i]); assert.ok(Math.abs(baixo) < .03, `${m} flutua ou afunda: ${baixo}`);
+    assert.ok(de.larg > .6 && de.larg < .86, m); if (m !== 'lim') { menor = Math.min(menor, de.comp); maior = Math.max(maior, de.comp); }
+  }
+  assert.ok(menor > 1.2 && maior < 2 && COMPRIDO / 1000 > menor && COMPRIDO / 1000 < maior);
+});

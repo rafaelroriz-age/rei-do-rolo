@@ -19,7 +19,7 @@ void main(){
   float c=cos(iPos.w), s=sin(iPos.w); vec3 p=aPos*iEsc.xyz, n=aNorm/iEsc.xyz;
   vec3 g=vec3(p.x*c+p.z*s, p.y, p.z*c-p.x*s); n=vec3(n.x*c+n.z*s, n.y, n.z*c-n.x*s);
   if(uSombra>.5){ vec2 d=-uSol.xz/max(uSol.y,.2)*g.y; g.xz+=d; g.y=.012+iEsc.w*(g.z*c+g.x*s); } else g.y+=iEsc.w*(g.z*c+g.x*s);
-  vMundo=g+iPos.xyz; vNorm=normalize(n); vCor=vec4(aCor.rgb*iTom.rgb, aCor.a); vUv=aUv; vId=iTom.a;
+  vMundo=g+iPos.xyz; vNorm=normalize(n); int tp=int(aCor.a*255.+.5); vCor=vec4(tp==2?aCor.rgb:aCor.rgb*iTom.rgb, aCor.a); vUv=aUv; vId=iTom.a;
   gl_Position=projeta(paraCamera(vMundo));
 }`;
 const FS = `#version 300 es
