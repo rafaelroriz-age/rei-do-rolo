@@ -1,19 +1,20 @@
 // A sala: quem está, o que se joga, quem ganhou. O dono manda no estado e todos recebem uma cópia inteira a cada mudança.
 // Nada do que chega de fora é usado sem conferir tipo e tamanho.
 import { Trilho, PROVAS, MAX, CORES_SALA, COPAS_SALA, classifica } from './turma.js';
-import { MODELOS } from './regras.js';
+import { MODELOS, CORES } from './regras.js';
 import { limpaNome } from './desafio.js';
 import { apuraLeilao } from './festa.js';
 export const PROTOCOLO = 1, VOLTA = 60000, ZOEIRAS = ['Aí tem resenha!', 'Chora não', 'Dispenso curiosos', 'Meu carro tá sem freio', 'Ar gelando, eu voando', 'Foi o pneu', 'Aceito sua derrota no pix', 'Sem baixar a cabeça', 'Só até hoje, hein', 'Leia até o final'];
 const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, chave = () => Array.from(crypto.getRandomValues(new Uint32Array(3)), v => v.toString(36)).join('');
 /** Confere a posição que chegou: até 6 números de tamanho razoável. */
 const posicaoOk = m => int(m.k, 0, 40000) && Array.isArray(m.v) && m.v.length > 0 && m.v.length < 7 && m.v.every(q => Number.isFinite(q) && Math.abs(q) < 1e7);
+const ruaOk = m => Array.isArray(m.v) && m.v.length === 4 && m.v.every(q => Number.isFinite(q) && Math.abs(q) < 1e4) && typeof m.c === 'string' && m.c.length < 28 && Object.hasOwn(MODELOS, m.c.split('|')[0]), recadoOk = m => ['chama', 'topa', 'larga', 'chega'].includes(m.a) && int(m.n, 0, 1e7) && (m.a !== 'larga' || int(m.s, 1, 1e8)) && (m.a !== 'chega' || int(m.v, 1, 1e5));
 const resultadoOk = (modo, m) => m.fora === true || (modo === 'l' ? Array.isArray(m.l) && m.l.length === 5 && m.l.every(q => int(q, 0, 1e6)) : int(m.v, 0, 1e6));
 
 export class Sala {
   /** liga(ao): abre a rede e devolve { manda, fecha, corta }. dono: esta é a sala de quem criou. */
   constructor({ liga, dono, nome, agora = () => Date.now(), sorte = Math.random }) {
-    Object.assign(this, { liga, dono, agora, sorte, nome: limpaNome(nome), chave: chave(), eu: dono ? 0 : -1, erro: null, conectado: false, trilhos: {}, faltam: {}, zoando: {}, conexoes: new Map(), foi: 0, comecou: 0, ultimoTique: agora(), caiu: 0 });
+    Object.assign(this, { liga, dono, agora, sorte, nome: limpaNome(nome), chave: chave(), eu: dono ? 0 : -1, erro: null, conectado: false, trilhos: {}, faltam: {}, zoando: {}, conexoes: new Map(), ruas: {}, recados: [], foi: 0, comecou: 0, ultimoTique: agora(), caiu: 0 });
     this.s = { p: PROTOCOLO, j: dono ? [{ id: 0, nome: this.nome, cor: CORES_SALA[0], pontos: 0, on: true }] : [], modo: 'c', m: 'x8', prep: false, copa: null, corrida: null, placar: null, n: 0 }; this.abre();
   }
   abre() { const ao = { pronto: () => { this.conectado = true; }, msg: (de, m) => { try { this.dono ? this.doConvidado(de, m) : this.doDono(m); } catch { /* mensagem estragada não derruba a sala */ } }, entrou: de => { if (!this.dono) { this.caiu = 0; this.rede.manda({ t: 'ola', p: PROTOCOLO, nome: this.nome, chave: this.chave }); } else this.conexoes.set(de, null); }, saiu: de => this.saiu(de), erro: (e, laudo) => { this.laudo = laudo || ''; this.falhou(e); } }; this.rede = this.liga(ao); }
@@ -32,6 +33,8 @@ export class Sala {
     }
     const id = this.conexoes.get(de), c = this.s.corrida; if (id == null) return;
     if (m.t === 'p' && c?.n === m.n && posicaoOk(m)) { const q = { t: 'p', i: id, n: m.n, k: m.k, v: m.v, f: Math.max(0, Math.min(1, +m.f || 0)) }; this.anda(q); for (const [d, i] of this.conexoes) if (i !== null && i !== id) this.rede.manda(q, d, true); }
+    if (m.t === 'r' && ruaOk(m)) { const q = { t: 'r', i: id, v: m.v, c: m.c }; this.poeRua(q); for (const [d, i] of this.conexoes) if (i !== null && i !== id) this.rede.manda(q, d, true); }
+    if (m.t === 'rr' && recadoOk(m)) { const q = { t: 'rr', i: id, a: m.a, n: m.n, s: m.s, v: m.v }; this.guarda(q); for (const [d, i] of this.conexoes) if (i !== null && i !== id) this.rede.manda(q, d); }
     if (m.t === 'fim' && c?.n === m.n && c.ids.includes(id) && !c.res[id] && resultadoOk(c.modo, m)) this.recebe(id, m);
     if (m.t === 'zoa' && int(m.i, 0, ZOEIRAS.length - 1)) this.zoou(id, m.i); if (m.t === 'tchau') { this.tira(id); this.conexoes.set(de, null); this.conta(); }
   }
@@ -54,8 +57,17 @@ export class Sala {
   /* ---- convidado ---- */
   doDono(m) {
     if (m.t === 'voce' && int(m.id, 1, MAX - 1)) { this.eu = m.id; this.conectado = true; } if (m.t === 'nao') { this.erro = m.e === 'cheia' ? 'cheia' : 'versao'; this.rede.fecha(); }
+    if (m.t === 'r' && int(m.i, 0, MAX - 1) && m.i !== this.eu && ruaOk(m)) this.poeRua(m); if (m.t === 'rr' && int(m.i, 0, MAX - 1) && m.i !== this.eu && recadoOk(m)) this.guarda(m);
     if (m.t === 'sala') { const s = arruma(m.s); if (s) { this.s = s; this.confere(); } } if (m.t === 'p' && this.s.corrida?.n === m.n && posicaoOk(m)) this.anda(m); if (m.t === 'res' && this.s.corrida?.n === m.n && this.s.corrida.ids.includes(m.i) && m.r) this.s.corrida.res[m.i] = { v: Number.isFinite(m.r.v) ? m.r.v : null, fora: !!m.r.fora }; if (m.t === 'zoa' && int(m.i, 0, ZOEIRAS.length - 1) && this.jogador(m.de)) this.zoando[m.de] = { i: m.i, t: this.agora() };
   }
+
+  /* ---- no Postinho ---- */
+  /** Onde estou na cidade. v: [x, z, ângulo, velocidade]. c: 'modelo|cor|preparado'. */
+  rua(v, c) { const m = { t: 'r', v: v.map(q => Math.round(q * 1000) / 1000), c }; if (this.dono) { m.i = 0; for (const [d, i] of this.conexoes) if (i !== null) this.rede.manda(m, d, true); } else this.rede.manda(m, undefined, true); }
+  /** Recado do racha de rua: chama, topa, larga (com a semente do caminho) e chega (com o tempo). */
+  recado(r) { const m = { t: 'rr', ...r }; if (this.dono) { m.i = 0; for (const [d, i] of this.conexoes) if (i !== null) this.rede.manda(m, d); } else this.rede.manda(m); }
+  poeRua(m) { const [mod, cor, pr] = m.c.split('|'), velho = this.ruas[m.i], carro = velho?.c === m.c ? velho.carro : { m: mod, cor: CORES.includes(cor) ? cor : null, pecas: pr === '1' ? ['p_turbo', 'p_slick', 'p_ecu'] : [], defeitos: [], sabe: [], swap: {} }; this.ruas[m.i] = Object.assign(velho || {}, { v: m.v, c: m.c, carro, t: this.agora() }); }
+  guarda(m) { if (this.recados.length < 20) this.recados.push(m); }
 
   /* ---- todos ---- */
   /** Prova nova: limpa as gravações da anterior. */

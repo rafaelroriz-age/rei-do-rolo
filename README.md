@@ -54,6 +54,8 @@ Abra `http://localhost:8000`. Precisa de um servidor local porque o navegador n�
 - **Leilão:** o tempo do martelo está em `MARTELO`, em passos (60 por segundo).
 - **Desgaste e batidas:** `PARTES`, `batida()` e `desgasta()` em `regras.js`. Frente, lados e traseira amassam de verdade no desenho (`visual.js`).
 - **Impostos:** opcionais em cada jogo novo. Prazos, valores e isenção de carro antigo ficam em `regras.js` (`CICLO`, `IPVA`, `ANTIGOS`). São valores de jogo, não a tabela real.
+- **Cidade:** o menu é a cidade em 3D vista do alto (`mapa.js`), com cada opção em um lugar. Sem 3D, ou se a pessoa preferir, fica a lista de botões.
+- **Postinho:** a mesma cidade em mundo aberto (`postinho.js`): dirigir livre, três rachas por dia, zerinho, volta contra o relógio, entrega, radares, 12 adesivos escondidos e os amigos da sala ao vivo. `bairro.js` traz ruas, lugares, paredes, rotas e trânsito.
 - **Modalidades:** arrancada e som automotivo de lado (`lateral.js`), touge e circuito em falso 3D (`serra.js`, `corridas.js`), borrachão visto de cima (`iso.js`). Entradas, prêmios e metas de cada nível ficam no começo de cada arquivo. `testes/pilotos.mjs` tem robôs que jogam todas, úteis para conferir a dificuldade depois de mexer.
 - **Drift:** `rolo/drift.js`. Cada pista é uma lista de retas e curvas em `DRIFT`, com o alvo de pontos. São duas passadas: solo e batalha atrás do rival. As notas saem de `nota()`.
 - **Opções:** volume da música e dos efeitos, corridas mais fáceis, tela tremendo, lado dos botões, vibração e troca de teclas.

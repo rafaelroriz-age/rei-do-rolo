@@ -25,11 +25,12 @@ void main(){
 const FS = `#version 300 es
 precision highp float;
 in vec3 vMundo, vNorm; in vec4 vCor; in vec2 vUv; in float vId;
-uniform vec3 uCam, uSol, uNeb, uFrio, uQuente, uJog, uDir; uniform vec4 uNoite; uniform vec2 uAlc; uniform vec4 uLuz[8]; uniform vec3 uFaixa, uAsf, uZebraA, uZebraB; uniform float uVias;
+uniform vec3 uCam, uSol, uNeb, uFrio, uQuente, uJog, uDir; uniform vec4 uNoite; uniform vec2 uAlc; uniform vec4 uLuz[8]; uniform float uCorta; uniform vec3 uFaixa, uAsf, uZebraA, uZebraB; uniform float uVias;
 layout(location=0) out vec4 oCor; layout(location=1) out vec4 oNorm;
 float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
 float faixa(float d, float l){ float a=fwidth(d); return 1.-smoothstep(l-a, l+a, abs(d)); }
 void main(){
+  if(uCorta>0.&&vMundo.y>.12&&length(vMundo.xz-uCam.xz)<uCorta) discard; // parede entre a câmera e o carro
   int tipo=int(vCor.a*255.+.5); vec3 c=vCor.rgb, n=normalize(vNorm); float tinta=1., brilho=0.;
   if(tipo==1){ // asfalto: uv.x vai de -1 a 1 na largura, uv.y conta faixas de comprimento
     float u=vUv.x, v=vUv.y; c=uAsf*(.96+.04*h2(floor(vec2(u*9., v*1.5)))); float marca=faixa(abs(u)-.42, .13)*.05+faixa(abs(u)-.2,.09)*.03; c*=1.-marca;
@@ -47,7 +48,7 @@ void main(){
   if(uNoite.x>.5){
     vec3 v=vMundo-uJog; float fr=dot(v,uDir), la=abs(v.x*uDir.z-v.z*uDir.x), cone=smoothstep(.3+fr*.5, .14+fr*.36, la)*smoothstep(.2,.55,fr)*(1.-smoothstep(4.5,11.,fr))*(1.-smoothstep(.9,2.6,v.y)); float l=cone*(.55+.45*max(0.,1.-fr/8.)); vec3 mor=vec3(0.);
     for(int i=0;i<8;i++){ if(uLuz[i].w<=0.) continue; vec3 q=vMundo-uLuz[i].xyz; q.y*=.45; float k=1.-length(q)/uLuz[i].w; if(k>0.) mor+=vec3(1.,.72,.36)*smoothstep(0.,.08,k)*(.35+.4*smoothstep(.42,.46,k)); }
-    float q=floor(l*4.+.35)/4.; vec3 amb=vec3(.23,.26,.5)*(.75+.35*t); claro=c*(amb+vec3(1.,.95,.8)*q+min(mor,vec3(.85))); }
+    float q=floor(l*4.+.35)/4.; vec3 amb=vec3(.23,.26,.5)*(.75+.35*t)*(1.+uNoite.y); claro=c*(amb+vec3(1.,.95,.8)*q+min(mor,vec3(.85))); }
   c=mix(claro, vCor.rgb*0.+c, brilho);
   float z=length(vMundo-uCam), nb=smoothstep(uAlc.x,uAlc.y,z); nb=floor(nb*14.+.5)/14.; c=mix(c,uNeb,nb*(1.-brilho*.4));
   oCor=vec4(c,1.); oNorm=vec4(n*.5+.5, tinta*(.1+.9*fract(vId*7.31+.013)));
@@ -88,12 +89,12 @@ void main(){
 }`;
 const FSFIM = `#version 300 es
 precision highp float;
-in vec2 vP; uniform sampler2D uC, uN, uZ; uniform vec2 uPx; uniform vec4 uLente; uniform float uFade, uGrossura; uniform vec3 uTinta; out vec4 o;
+in vec2 vP; uniform sampler2D uC, uN, uZ; uniform vec2 uPx; uniform vec4 uLente; uniform float uFade, uGrossura, uSil; uniform vec3 uTinta; out vec4 o;
 float z(vec2 p){ float d=texture(uZ,p).r*2.-1.; return 2.*uLente.z*uLente.w/(uLente.w+uLente.z-d*(uLente.w-uLente.z)); }
 void main(){ vec3 c=texture(uC,vP).rgb; vec4 n=texture(uN,vP); float z0=z(vP), e=0.; vec2 g=uPx*uGrossura;
   vec4 a=texture(uN,vP+vec2(g.x,0.)), b=texture(uN,vP-vec2(g.x,0.)), d=texture(uN,vP+vec2(0.,g.y)), f=texture(uN,vP-vec2(0.,g.y)); float za=z(vP+vec2(g.x,0.)), zb=z(vP-vec2(g.x,0.)), zd=z(vP+vec2(0.,g.y)), zf=z(vP-vec2(0.,g.y));
   // silhueta: a profundidade dobra de repente. quina: a direção da face muda. sprites (a=0) já têm contorno próprio
-  float zs=min(z0,min(min(za,zb),min(zd,zf))), sil=max(abs(za+zb-2.*z0),abs(zd+zf-2.*z0))/z0; bool sp=n.a<.05||(a.a<.05&&za<=z0)||(b.a<.05&&zb<=z0)||(d.a<.05&&zd<=z0)||(f.a<.05&&zf<=z0);
+  float zs=min(z0,min(min(za,zb),min(zd,zf))), sil=max(abs(za+zb-2.*z0),abs(zd+zf-2.*z0))/z0*uSil; bool sp=n.a<.05||(a.a<.05&&za<=z0)||(b.a<.05&&zb<=z0)||(d.a<.05&&zd<=z0)||(f.a<.05&&zf<=z0);
   if(!sp){ e=smoothstep(.05,.12,sil); vec3 m=n.xyz*2.-1.; float q=min(min(dot(m,a.xyz*2.-1.),dot(m,b.xyz*2.-1.)),min(dot(m,d.xyz*2.-1.),dot(m,f.xyz*2.-1.))); if(a.a>.05&&b.a>.05&&d.a>.05&&f.a>.05) e=max(e,(1.-smoothstep(.35,.6,q))*.75); }
   e*=1.-smoothstep(uLente.w*.16,uLente.w*.46,zs); c=mix(c,uTinta,e); o=vec4(c*(1.-uFade),1.); }`;
 
@@ -106,9 +107,9 @@ export class Malha {
   vert(p, n, c, tipo = 0, u = 0, v = 0) { this.v.push(p[0], p[1], p[2], n[0], n[1], n[2], c[0], c[1], c[2], tipo, u, v); }
   tri(a, b, c, cor, tipo = 0, n) { if (!n) { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; const m = Math.hypot(...n) || 1; n = n.map(q => q / m); } cor = COR3(cor); for (const p of [a, b, c]) this.vert(p, n, cor, tipo); return this; }
   quad(a, b, c, d, cor, tipo = 0, uv, n) { cor = COR3(cor); if (!n) { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [d[0] - a[0], d[1] - a[1], d[2] - a[2]]; n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; const m = Math.hypot(...n) || 1; n = n.map(q => q / m); } const t = uv || [[0, 0], [0, 0], [0, 0], [0, 0]], P = [a, b, c, d]; for (const i of [0, 1, 2, 0, 2, 3]) this.vert(P[i], n, cor, tipo, t[i][0], t[i][1]); return this; }
-  /** Caixa com centro na base. janelas: [colunas, andares] pinta fachada nos quatro lados. */
+  /** Caixa com centro na base. janelas: [colunas, andares, sorteio] pinta fachada nos quatro lados. */
   caixa(x, y, z, w, h, d, cor, { tipo = 0, topo, janelas } = {}) {
-    const a = x - w / 2, b = x + w / 2, e = z - d / 2, f = z + d / 2, g = y + h, T = janelas ? 3 : tipo, L = janelas ? janelas[0] : 0, H = janelas ? janelas[1] : 0, K = janelas ? Math.max(1, Math.round(L * d / w)) : 0, uv = l => janelas ? [[0, 0], [0, H], [l, H], [l, 0]] : null;
+    const a = x - w / 2, b = x + w / 2, e = z - d / 2, f = z + d / 2, g = y + h, T = janelas ? 3 : tipo, L = janelas ? janelas[0] : 0, H = janelas ? janelas[1] : 0, K = janelas ? Math.max(1, Math.round(L * d / w)) : 0, J = janelas?.[2] || 0, uv = l => janelas ? [[J, 0], [J, H], [J + l, H], [J + l, 0]] : null;
     this.quad([a, y, e], [a, g, e], [b, g, e], [b, y, e], cor, T, uv(L), [0, 0, -1]); this.quad([b, y, f], [b, g, f], [a, g, f], [a, y, f], cor, T, uv(L), [0, 0, 1]); this.quad([a, y, f], [a, g, f], [a, g, e], [a, y, e], cor, T, uv(K), [-1, 0, 0]); this.quad([b, y, e], [b, g, e], [b, g, f], [b, y, f], cor, T, uv(K), [1, 0, 0]); this.quad([a, g, e], [a, g, f], [b, g, f], [b, g, e], topo || cor, tipo, null, [0, 1, 0]); return this;
   }
   /** Tronco de cone com n lados: r0 embaixo, r1 em cima. */
@@ -150,9 +151,9 @@ export function criaCel(tela, aoVoltar) {
    * Desenha um quadro. cam: { pos, yaw, foco, hz } em pixels da tela do jogo (w × h). fixas: malhas soltas [{ m, de, n }].
    * grupos: Map(malha → lista de 12 números por cópia). chapas: sprites [{ img, x, y, z, w, h, giro, vira, proprio, uv }].
    */
-  const quadroNovo = ({ w, h, escala, cam, tema, fixas, grupos, chapas, luzes, jogador, tempo, pal, fade = 0, perto = .12, longe = 34 }) => {
+  const quadroNovo = ({ w, h, escala, cam, tema, fixas, grupos, chapas, luzes, jogador, tempo, pal, fade = 0, perto = .12, longe = 34, claro = 0, sil = 1, corta = 0 }) => {
     if (morto) return false; const W = Math.round(w * escala), H = Math.round(h * escala); prepara(W, H); cv.style.display = 'block'; gl.bindFramebuffer(gl.FRAMEBUFFER, alvo.f); gl.viewport(0, 0, W, H); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
-    const base = { uCam: cam.pos, uYaw: cam.yaw, uLente: [cam.foco, cam.hz, perto, longe], uTela: [w, h], uSol: tema.sol, uNeb: tema.neb, uFrio: tema.frio, uQuente: tema.quente, uNoite: [tema.noite ? 1 : 0, 0, 0, 0], uAlc: tema.alcance, uLuz: luzes, uJog: jogador.pos, uDir: jogador.dir, uFaixa: tema.faixa, uAsf: tema.asfalto, uVias: tema.vias };
+    const base = { uCam: cam.pos, uYaw: cam.yaw, uLente: [cam.foco, cam.hz, perto, longe], uTela: [w, h], uSol: tema.sol, uNeb: tema.neb, uFrio: tema.frio, uQuente: tema.quente, uNoite: [tema.noite ? 1 : 0, claro, 0, 0], uAlc: tema.alcance, uLuz: luzes, uJog: jogador.pos, uDir: jogador.dir, uFaixa: tema.faixa, uAsf: tema.asfalto, uVias: tema.vias, uCorta: corta };
     gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clearDepth(1); gl.clearStencil(0); gl.clear(gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.depthMask(false); gl.depthFunc(gl.ALWAYS);
     poe(P.ceu, { ...base, uTempo: tempo, uCeu: tema.ceu.flat(), uMonte: tema.montes.flat(), uSolCor: tema.astroCor, uNuvem: tema.nuvem, uAstro: tema.astro, uTipo: [tema.nuvens, tema.cidade ? 1 : 0, 0, tema.noite || tema.janelas ? 1 : 0] }); gl.bindVertexArray(quadro); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.depthMask(true); gl.depthFunc(gl.LEQUAL); poe(P.solido, { ...base, uSombra: 0 }); for (let k = 4; k < 7; k++) gl.disableVertexAttribArray(k);
@@ -163,7 +164,7 @@ export function criaCel(tela, aoVoltar) {
     copias();
     if (!tema.noite && tema.sombra) { gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ZERO, gl.CONSTANT_COLOR, gl.ZERO, gl.ONE); gl.blendColor(...tema.sombra, 1); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); gl.depthMask(false); poe(P.solido, { uSombra: 1 }); copias(); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); }
     poe(P.chapa, base); gl.bindVertexArray(chapa); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(P.chapa.u.uFig, 0); for (const q of chapas) { const t = figura(q.img, pal); gl.bindTexture(gl.TEXTURE_2D, t.x); gl.uniform3f(P.chapa.u.uOnde, q.x, q.y, q.z); gl.uniform4f(P.chapa.u.uTam, q.w, q.h, q.giro || 0, q.vira ? 0 : 1); gl.uniform4f(P.chapa.u.uUv, q.flipX ? 1 : 0, 0, q.flipX ? 0 : 1, 1); gl.uniform2f(P.chapa.u.uFigT, t.w, t.h); gl.uniform1f(P.chapa.u.uProprio, q.proprio || 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.disable(gl.DEPTH_TEST); poe(P.fim, { uPx: [1 / W, 1 / H], uLente: base.uLente, uFade: fade, uGrossura: Math.max(1, escala * .5), uTinta: tema.tinta }); [alvo.c, alvo.n, alvo.z].forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.uniform1i(P.fim.u.uC, 0); gl.uniform1i(P.fim.u.uN, 1); gl.uniform1i(P.fim.u.uZ, 2); gl.bindVertexArray(quadro); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.activeTexture(gl.TEXTURE0); return true;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.disable(gl.DEPTH_TEST); poe(P.fim, { uPx: [1 / W, 1 / H], uLente: base.uLente, uFade: fade, uGrossura: Math.max(1, escala * .5), uSil: sil, uTinta: tema.tinta }); [alvo.c, alvo.n, alvo.z].forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.uniform1i(P.fim.u.uC, 0); gl.uniform1i(P.fim.u.uN, 1); gl.uniform1i(P.fim.u.uZ, 2); gl.bindVertexArray(quadro); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.activeTexture(gl.TEXTURE0); return true;
   };
   return { gl, canvas: cv, sobe, quadro: quadroNovo, solta(m) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.vb); }, esconde() { cv.style.display = 'none'; }, get vivo() { return !morto; } };
 }

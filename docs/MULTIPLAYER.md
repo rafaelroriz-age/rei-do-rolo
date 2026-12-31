@@ -34,3 +34,7 @@ Quatro copas somam pontos entre provas (10, 7, 5, 3, 2, 1). O carro é o mesmo p
 
 ## O que falta
 Conta de jogador, troca de carros entre jogadores, sala com desconhecidos e moderação de nomes. Tudo isso pede servidor próprio.
+
+## Postinho com a sala
+
+Quem está na sala pode ir para o Postinho a qualquer hora. Cada um manda a própria posição dez vezes por segundo pelo canal solto (`r`), e o dono repassa. O racha de rua usa quatro recados no canal firme (`rr`): chama, topa, larga (com a semente do caminho) e chega (com o tempo). Se o dono começar uma prova, todos saem do Postinho para ela.

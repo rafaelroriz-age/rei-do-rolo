@@ -83,10 +83,13 @@ export function criaMundo(E, get, visual) {
   const vivos = new Set(), limpa = atual => { for (const w of vivos) { const q = w.deref(); if (q !== atual) { if (q?.m) { cel.solta(q.m); q.m = null; } vivos.delete(w); } } };
   const em = (q, z, u, h = 0) => { const f = Math.max(0, Math.min(q.n - 1.001, z / (q.S / K))), i = Math.floor(f), t = f - i, a = q.a[i] + (q.a[i + 1] - q.a[i]) * t, x = q.X[i] + (q.X[i + 1] - q.X[i]) * t, zz = q.Z[i] + (q.Z[i + 1] - q.Z[i]) * t, y = q.Y[i] + (q.Y[i + 1] - q.Y[i]) * t; return { x: x + Math.cos(a) * u * LARG, y: y + h + q.relevo(f, u), z: zz - Math.sin(a) * u * LARG, a, i, d: (q.Y[i + 1] - q.Y[i]) / q.S }; };
 
+  /** Quadros demorando? A resolução do mundo cai sozinha. */
+  const ritmo = () => { const agora = performance.now(), dt = agora - antes; antes = agora; if (dt > 4 && dt < 120) tempos.push(dt); if (tempos.length >= 100) { const m = tempos.sort((a, b) => a - b)[60]; tempos = []; if (m > 21 && escala > 1) escala = Math.max(1, escala * .78); } };
+  const nitidez = h => Math.min(E.screen.canvas.clientHeight * (globalThis.devicePixelRatio || 1) / h || 2, escala);
   /** Chamado por Road.draw quando a pista tem tema. r.quadro3d: { base, jogador: { carro, giro, dy } }. */
   const estrada = (r, s, cam, things) => {
     if (!cel.vivo) return false; const q = traca(r); if (!q.m) { mapa.delete(r); return estrada(r, s, cam, things); } usado = true; quadros++;
-    const agora = performance.now(), dt = agora - antes; antes = agora; if (dt > 4 && dt < 120) tempos.push(dt); if (tempos.length >= 100) { const m = tempos.sort((a, b) => a - b)[60]; tempos = []; if (m > 21 && escala > 1) escala = Math.max(1, escala * .78); }
+    ritmo();
     const T = TEMAS[r.tema], w = s.w, h = s.h, larga = w > 300, foco = larga ? 212 : 168, PX = 84, D = foco / PX, op = r.quadro3d || {}, base = op.base ?? h * .67, pz = cam.z + r.back, j = em(q, pz, cam.x), frente = em(q, pz + 1500, 0), dir = j.a + (frente.a - j.a) * .4;
     const morro = Math.max(-70, Math.min(56, j.d * foco * .5)), hz = h * r.horizon + morro, alt = (base - hz) / PX, Dc = D + .69, C = [j.x - Math.sin(dir) * Dc, j.y + alt, j.z - Math.cos(dir) * Dc]; // o carro fica centrado em j; a traseira dele cai na linha `base`
     const grupos = new Map(), poe = (k, x, y, z, a, e, d, t = 0, ex = e, ez = e) => { const m = pega(k); let l = grupos.get(m); if (!l) grupos.set(m, l = []); const c = t ? .9 + hash(t, 3) * .2 : 1; l.push(x, y, z, a, ex, e, ez, d, c, c, c, hash(t, 11)); }, chapas = [], focos = [];
@@ -118,11 +121,26 @@ export function criaMundo(E, get, visual) {
     for (const p of things) if (p.z < (i1 - 1) * r.seg && !p.dead) objeto(p, p.z, true);
     for (const [o, w, c, a] of manchas) poe('mancha', o.x, o.y, o.z, a, 1, o.d * Math.cos(a - o.a), 0, w, c);
     const rumo = j.a + (eu?.giro || 0); luzes.fill(0); if (T.noite) focos.map(f => [f, Math.hypot(f[0] - j.x, f[2] - j.z) - ((f[0] - j.x) * Math.sin(dir) + (f[2] - j.z) * Math.cos(dir)) * .4]).sort((a, b) => a[1] - b[1]).slice(0, 8).forEach(([f], i) => luzes.set(f, i * 4));
-    const k = E.screen.canvas.clientHeight * (globalThis.devicePixelRatio || 1) / h || 2, n = q.POR;
-    const ok = cel.quadro({ w, h, escala: Math.min(k, escala), cam: { pos: C, yaw: dir, foco, hz }, tema: T, fixas: [{ m: q.m, de: i0 * n, n: (i1 - i0) * n }], grupos, chapas, luzes, jogador: { pos: [j.x + Math.sin(rumo) * .42, j.y, j.z + Math.cos(rumo) * .42], dir: [Math.sin(rumo), 0, Math.cos(rumo)] }, tempo: E.frame, pal, fade: s.fade }); return ok;
+    const n = q.POR;
+    const ok = cel.quadro({ w, h, escala: nitidez(h), cam: { pos: C, yaw: dir, foco, hz }, tema: T, fixas: [{ m: q.m, de: i0 * n, n: (i1 - i0) * n }], grupos, chapas, luzes, jogador: { pos: [j.x + Math.sin(rumo) * .42, j.y, j.z + Math.cos(rumo) * .42], dir: [Math.sin(rumo), 0, Math.cos(rumo)] }, tempo: E.frame, pal, fade: s.fade }); return ok;
   };
   M.mancha ??= () => { const m = new Malha(), n = 16; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832; m.tri([0, .008, 0], [Math.cos(a) * .5, .008, Math.sin(a) * .5], [Math.cos(b) * .5, .008, Math.sin(b) * .5], '#1b1934', 4, [0, 1, 0]); } return m; };
-  const m3 = { estrada, rodas: null, escape: null, topo: 0, get cel() { return cel; }, get escala() { return escala; }, set escala(v) { escala = v; tempos = []; }, ligado: true,
+  /**
+   * Câmera solta, para a cidade. cam: { x, y, z, yaw, foco, hz }. fixas: modelos sem sombra. inteiros: modelos com sombra, uma cópia no lugar de origem.
+   * objetos: [[modelo, x, y, z, ângulo, escala]]. carros: [{ c, x, z, a, y, tom, e }]. figuras: [{ img, x, y, z, w, h, preso }]. Devolve na(x, y, z) → [x, y, distância] na tela, ou null.
+   */
+  const variantes = new Map(), livre = (s, { cam, tema, alcance, longe = 90, perto = .15, claro = 0, sil = 1, fixas = [], inteiros = [], objetos = [], carros = [], figuras = [], focos = [], farol, sombra = true, corta = 0 }) => {
+    if (!cel.vivo) return null; usado = true; quadros++; ritmo(); const kt = tema + alcance + sombra; let T = variantes.get(kt); if (!T) variantes.set(kt, T = { ...TEMAS[tema], alcance, vias: 2, ...(sombra ? {} : { sombra: null }) }); const w = s.w, h = s.h, cd = Math.cos(cam.yaw), sd = Math.sin(cam.yaw);
+    const na = (x, y, z) => { const dx = x - cam.x, dz = z - cam.z, zz = dx * sd + dz * cd, k = cam.foco / Math.max(.01, zz); return [w / 2 + (dx * cd - dz * sd) * k, cam.hz - (y - cam.y) * k, zz]; };
+    const grupos = new Map(), bota = (m, x, y, z, a, e, t = 1, id = 0, ex = e, ez = e) => { let l = grupos.get(m); if (!l) grupos.set(m, l = []); l.push(x, y, z, a, ex, e, ez, 0, t, t, t, id); }; for (const k of inteiros) bota(pega(k), 0, 0, 0, 0, 1);
+    const vis = (x, z, r) => { const dx = x - cam.x, dz = z - cam.z, zz = dx * sd + dz * cd; return zz > -r && zz < alcance[1] + r && Math.abs(dx * cd - dz * sd) < (w / 2 / cam.foco) * Math.max(zz, 0) + r; };
+    for (const [k, x, y, z, a, e] of objetos) if (vis(x, z, 2)) bota(pega(k), x, y, z, a, e, 1, (x * 7.3 + z * 3.1) % 1); const orc = { n: 1 }; for (const q of carros) { if (!vis(q.x, q.z, 2)) continue; if (q.eu) orc.n = 2; const v = carro3d(q.c, orc); if (!v) continue; q.alto = v.alto; q.larg = v.larg; q.comp = v.comp; const e = q.e || 1; bota(v.m, q.x, q.y || 0, q.z, q.a, e, T.noite ? q.tom || 1.5 : 1, grupos.get(v.m)?.length * .37 % 1 || 0); bota(pega('mancha'), q.x, .004, q.z, q.a, 1, 1, 0, v.larg * 1.2 * e, v.comp * .95 * e); }
+    s.px.fill(VAZIO); luzes.fill(0); if (T.noite) focos.map(f => [f, Math.hypot(f[0] - (farol?.x ?? cam.x), f[2] - (farol?.z ?? cam.z))]).sort((a, b) => a[1] - b[1]).slice(0, 8).forEach(([f], i) => luzes.set(f, i * 4)); const fa = farol?.a || 0;
+    cel.quadro({ w, h, escala: nitidez(h), cam: { pos: [cam.x, cam.y, cam.z], yaw: cam.yaw, foco: cam.foco, hz: cam.hz }, tema: T, fixas: fixas.map(k => ({ m: pega(k) })), grupos, chapas: figuras.map(f => ({ img: f.img, x: f.x, y: f.y, z: f.z, w: f.w, h: f.h, giro: f.giro || 0, vira: !!f.preso, flipX: f.flipX, proprio: f.brilha ? .5 : 0 })), luzes, jogador: farol ? { pos: [farol.x + Math.sin(fa) * .42, 0, farol.z + Math.cos(fa) * .42], dir: [Math.sin(fa), 0, Math.cos(fa)] } : { pos: [0, 0, -9e3], dir: [0, 0, -1] }, tempo: E.frame, pal, fade: s.fade, perto, longe, claro, sil, corta }); return na;
+  };
+  /** Registra um modelo novo pelo nome. */
+  const modela = (k, f) => { M[k] ??= f; };
+  const m3 = { estrada, livre, modela, rodas: null, escape: null, topo: 0, get cel() { return cel; }, get escala() { return escala; }, set escala(v) { escala = v; tempos = []; }, ligado: true,
     /** Fim do quadro: some com o mundo se nenhuma pista foi desenhada. */
     fecha() { if (!usado) cel.esconde(); usado = false; } }; return m3;
 }
