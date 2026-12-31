@@ -396,3 +396,9 @@ test('Marketplace: a foto escolhida muda quem aparece para comprar', async () =>
   const Me = await import('../rolo/memes.js'), conta = foto => { let n = 0; for (let s = 0; s < 500; s++) { const r = new G.Rng(s), g = Ro.novoJogo(r); g.efeitos = []; const c = Ro.criaCarro(g, new G.Rng(1), 'h1', {}); c.pago = 1; c.foto = foto; c.venda = Math.round(Ro.valor(c, true)); g.carros.push(c); Ro.geraPropostas(g, r); n += g.propostas.length; } return n; };
   assert.ok(conta(1) > conta(0)); assert.ok(conta(2) < conta(0)); for (const f of Me.FOTOS_DONO) assert.ok(f.d.length <= 32, f.d); for (const a of Me.AVULSOS) assert.ok(a.t.length <= 18 && a.p.length <= 18 && a.d.length < 170, a.t);
 });
+
+test('Mundo 3D: assume a pista com tema e devolve ao falso 3D quando não dá', () => {
+  const r = new G.Road().add(50).add(50, { curve: 4 }), pista = [], s = { mundo: { ligado: true, cel: { vivo: true }, estrada: (...a) => pista.push(a) } };
+  assert.equal(r.em3d(s), false); r.tema = 'dia'; assert.equal(r.em3d(s), true); r.draw(s, { x: 0, z: 0 }, []); assert.equal(pista.length, 1);
+  s.mundo.ligado = false; assert.equal(r.em3d(s), false); s.mundo.ligado = true; s.mundo.cel.vivo = false; assert.equal(r.em3d(s), false); assert.equal(r.em3d({}), false);
+});

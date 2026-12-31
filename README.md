@@ -25,7 +25,8 @@ Abra `http://localhost:8000`. Precisa de um servidor local porque o navegador n�
 | `motor/controles.js` | Teclado, controle e toque |
 | `motor/som.js` | Sintetizador e músicas |
 | `motor/folha.js` | Folhas de sprites externas e animações |
-| `motor/estrada.js` | Estrada em falso 3D |
+| `motor/estrada.js` | Estrada: física, curvas e o desenho em falso 3D |
+| `motor/cel.js` | Mundo 3D em cel shading (WebGL2): luz em faixas, contorno a tinta, sombra |
 | `motor/raios.js` | Primeira pessoa (raycaster) |
 | `motor/motor.js` | Laço principal, cenas, pausa, recordes |
 | `motor/ui.js` | Botões e textos na tela, com toque, mouse ou direcional |
@@ -103,6 +104,16 @@ export default async E => {
 - **Quadros soltos:** `folha.frames[3]` é uma imagem comum. Serve de bloco no `TileMap`, de `tex` no `Raycaster` e de objeto na `Road`.
 
 Na página, a seção "Folhas de sprites" faz esses ajustes na tela, e "Copiar código" entrega a chamada pronta para o seu projeto.
+
+## Mundo 3D em cel shading
+
+As corridas do Rei do Rolo têm um mundo 3D de verdade atrás dos pixels. `motor/cel.js` desenha em WebGL2 numa segunda tela, com luz em faixas, contorno a tinta, sombra e faróis. `rolo/mundo.js` traz os cenários, as árvores, os prédios e as placas. Os carros continuam sendo os sprites da folha, e o painel continua em pixels, por cima.
+
+- Pista com `r.tema` sai em 3D; pista sem tema continua no falso 3D.
+- Sem WebGL2, ou com "Mundo 3D" desligado nas Opções, a corrida volta sozinha para o falso 3D. As regras e a física são as mesmas.
+- Se os quadros demoram, a resolução do mundo cai sozinha.
+
+`python3 ferramentas/limpa_sprites.py entrada.png saida.png` limpa uma folha de carros: halo cinza, sombra serrilhada, pixels soltos e pneus de cor errada. Os quadros ficam no mesmo lugar e do mesmo tamanho.
 
 ## Falso 3D
 

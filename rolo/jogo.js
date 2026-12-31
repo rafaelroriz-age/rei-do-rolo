@@ -7,6 +7,7 @@ import { MARCAS, marcaDe, FREGUES, fregues } from './marcas.js';
 import * as T from './talentos.js';
 import { MOTORES, CAMBIOS, TRACOES, ACERTOS, OPCOES, tracaoDe, numeros } from './swap.js';
 import * as Co from './copas.js';
+import { criaMundo } from './mundo.js';
 import { amigos, convite } from './amigos.js';
 import { sujeira } from './sujeira.js';
 import { mercado } from './mercado.js';
@@ -53,15 +54,15 @@ const PLACAS = {
 export function reiDoRolo(folha) {
   return E => {
     const get = n => PLACAS[n] || folha.get(n), ui = new UI(E), rng = new Rng((Date.now() ^ Math.random() * 1e9) >>> 0); let G = null;
-    const visual = criaVisual(n => folha.get(n), E.screen.palette), imagem = visual.imagem, som = d => E.sfx(FX[d] || d), meuCarro = () => G.carros.find(c => c.id === G.usado) || G.carros[0], nome = c => MODELOS[c.m].nome;
+    const visual = criaVisual(n => folha.get(n), E.screen.palette), mundo = E.screen.mundo = criaMundo(E, n => folha.get(n), visual), imagem = visual.imagem, som = d => E.sfx(FX[d] || d), meuCarro = () => G.carros.find(c => c.id === G.usado) || G.carros[0], nome = c => MODELOS[c.m].nome;
 
     /* ---- jogos salvos e ajustes ---- */
     let vaga = 1, podeSalvar = true; E.save('rolo-teste', 1); if (E.read('rolo-teste', 0) !== 1) podeSalvar = false;
     const leSlot = n => R.migra(E.read('rolo-' + n, null)) || R.migra(E.read(`rolo-${n}-ontem`, null)); // se o arquivo de hoje estragar, vale o de ontem
     { const antigo = E.read('rolo', null); if (antigo && !E.read('rolo-1', null) && !E.read('rolo-migrado', 0)) { E.save('rolo-1', antigo); E.save('rolo-migrado', 1); } } // jogo salvo de antes dos três espaços
     const leg = Q.arrumaLegado(E.read('rolo-legado', null)), salvaLeg = () => E.save('rolo-legado', leg);
-    const salva = () => { if (!G) return false; if (G.tal) T.observa(G); { let novo = 0; for (const c of G.carros) if (!leg.album[c.m]) { Q.cola(leg, c.m); novo = 1; } if (novo) salvaLeg(); } return E.save('rolo-' + vaga, G); }, op = { musica: 8, efeitos: 10, facil: false, tremor: true, canhoto: false, vibra: true, teclas: null, ...E.read('rolo-opcoes', {}) };
-    const aplica = () => { E.sound.volume(op.musica / 10, op.efeitos / 10); E.input.setKeys(op.teclas || undefined); E.save('rolo-opcoes', op); }; if (E.read('rolo-mudo', false)) { op.musica = op.efeitos = 0; E.save('rolo-mudo', false); } aplica();
+    const salva = () => { if (!G) return false; if (G.tal) T.observa(G); { let novo = 0; for (const c of G.carros) if (!leg.album[c.m]) { Q.cola(leg, c.m); novo = 1; } if (novo) salvaLeg(); } return E.save('rolo-' + vaga, G); }, op = { musica: 8, efeitos: 10, facil: false, tremor: true, canhoto: false, vibra: true, mundo3d: true, teclas: null, ...E.read('rolo-opcoes', {}) };
+    const aplica = () => { if (E.screen.mundo) E.screen.mundo.ligado = op.mundo3d !== false; E.sound.volume(op.musica / 10, op.efeitos / 10); E.input.setKeys(op.teclas || undefined); E.save('rolo-opcoes', op); }; if (E.read('rolo-mudo', false)) { op.musica = op.efeitos = 0; E.save('rolo-mudo', false); } aplica();
 
     /* ---- telas em pé e deitadas ---- */
     // Toda tela é desenhada em pé (256×440). Deitado (512×288), a parte de cima (até a linha `corte`) vai para a esquerda e o resto para a direita.
@@ -107,8 +108,8 @@ export function reiDoRolo(folha) {
     /* ---- opções ---- */
     const opcoes = de => { const linha = (s, i, t, v, menos, mais) => { const y = 54 + i * 34; painel(s, 6, y, 244, 30, 2, 3); s.text(t, 14, y + 12, 7); if (menos) { ui.button(132, y + 3, 30, 25, '-', menos, { cor: CINZA, nome: t + ' menos' }); s.text(v, 188, y + 12, 13, C); ui.button(214, y + 3, 30, 25, '+', mais, { cor: CINZA, nome: t + ' mais' }); } else ui.button(152, y + 3, 92, 25, v, mais, { cor: AZUL, nome: t }); }, muda = (k, v) => () => { op[k] = v; aplica(); som('coin'); }; return cena(s => {
       s.clear(1); titulo(s, 'Opções'); linha(s, 0, 'Música', op.musica * 10, muda('musica', Math.max(0, op.musica - 1)), muda('musica', Math.min(10, op.musica + 1))); linha(s, 1, 'Efeitos', op.efeitos * 10, muda('efeitos', Math.max(0, op.efeitos - 1)), muda('efeitos', Math.min(10, op.efeitos + 1)));
-      linha(s, 2, 'Corridas', op.facil ? 'Tranquilas' : 'Normais', null, muda('facil', !op.facil)); linha(s, 3, 'Tela tremendo', op.tremor ? 'Sim' : 'Não', null, muda('tremor', !op.tremor)); linha(s, 4, 'Direção no toque', op.canhoto ? 'À direita' : 'À esquerda', null, muda('canhoto', !op.canhoto)); linha(s, 5, 'Vibrar ao bater', op.vibra ? 'Sim' : 'Não', null, muda('vibra', !op.vibra));
-      ui.button(6, 268, 244, 36, 'Trocar as teclas', () => vai(teclas(de)), { cor: AZUL }); ui.text('O jogo se ajeita sozinho em pé ou deitado. Vire o aparelho ou mude o tamanho da janela.', 10, 316, 236, 5, C); volta(de);
+      linha(s, 2, 'Corridas', op.facil ? 'Tranquilas' : 'Normais', null, muda('facil', !op.facil)); linha(s, 3, 'Tela tremendo', op.tremor ? 'Sim' : 'Não', null, muda('tremor', !op.tremor)); linha(s, 4, 'Direção no toque', op.canhoto ? 'À direita' : 'À esquerda', null, muda('canhoto', !op.canhoto)); linha(s, 5, 'Vibrar ao bater', op.vibra ? 'Sim' : 'Não', null, muda('vibra', !op.vibra)); linha(s, 6, 'Mundo 3D', !E.screen.mundo?.cel.vivo ? 'Sem suporte' : op.mundo3d ? 'Sim' : 'Não', null, muda('mundo3d', !op.mundo3d));
+      ui.button(6, 296, 244, 34, 'Trocar as teclas', () => vai(teclas(de)), { cor: AZUL }); ui.text('O jogo se ajeita sozinho em pé ou deitado. Vire o aparelho ou mude o tamanho da janela. Se o aparelho engasgar nas corridas, desligue o mundo 3D.', 10, 338, 236, 5, C); volta(de);
     }, { tipo: 'opcoes', corte: 258 }); };
     const NOMES = { left: 'Esquerda', right: 'Direita', up: 'Cima', down: 'Baixo', a: 'Confirmar, nitro, marcha', b: 'Freio', start: 'Pausa' };
     const tecla = c => ({ ArrowLeft: 'Seta esq.', ArrowRight: 'Seta dir.', ArrowUp: 'Seta cima', ArrowDown: 'Seta baixo', Space: 'Espaço', ShiftLeft: 'Shift', ShiftRight: 'Shift dir.', ControlLeft: 'Ctrl', Escape: 'Esc' })[c] || c.replace(/^(Key|Digit|Numpad)/, '');

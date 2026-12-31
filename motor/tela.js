@@ -1,12 +1,13 @@
 import { Surface, BAYER } from './superficie.js';
 import { Palette } from './paleta.js';
+import { VAZIO } from './cel.js';
 
 /** A tela: uma Surface que vira imagem no <canvas>, com os truques de vídeo dos consoles antigos. */
 export class Screen extends Surface {
   constructor(canvas, w, h, colors) {
     super(w, h, 0);
     this.palette = new Palette(colors);
-    this.canvas = canvas; this.ctx = canvas.getContext('2d', { alpha: false });
+    this.canvas = canvas; this.ctx = canvas.getContext('2d');
     this.copper = new Map();             // cor → 1 tom por linha
     this.fade = 0;                       // 0 = normal, 1 = preto
     this.resize(w, h);
@@ -59,6 +60,7 @@ export class Screen extends Surface {
     const f = 1 - Math.round(this.fade * 6) / 6;
     const dim = c => f === 1 ? c : (255 << 24 | (c >> 16 & 255) * f << 16 | (c >> 8 & 255) * f << 8 | (c & 255) * f) >>> 0;
     if (f !== 1) for (let i = 0; i < pal.length; i++) pal[i] = dim(pal[i]);
+    if (this.mundo) { pal[VAZIO] = 0; this.mundo.fecha(); } // o mundo 3D aparece por trás desta cor
     for (let y = 0; y < h; y++) {
       for (const [i, t] of copper) pal[i] = dim(t[y]);
       const s = shift[y], r = y * w;

@@ -37,6 +37,11 @@ export function volume(lado, tras, pal, foto, cam, asa) {
   return { p: Float32Array.from(p), L, H: H + (asa ? 8 : 0), M, asa };
 }
 
+/** Tira o chuvisco que sobra ao girar: pixel escuro ou claro sozinho no meio da lataria pega a cor da vizinhança. */
+function alisa(s, pal) {
+  const { w, h } = s, L = pal.lumas ??= pal.rgb.map(q => q ? q[0] * .3 + q[1] * .59 + q[2] * .11 : 0), v = [];
+  { const o = s.px.slice(); for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, c = o[i]; if (c === CLEAR) continue; v.length = 0; for (const d of [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1]) if (o[i + d] !== CLEAR) v.push(o[i + d]); if (v.length < 6) continue; v.sort((a, b) => L[a] - L[b]); const m = v[v.length >> 1], parecidos = v.filter(q => Math.abs(L[q] - L[c]) < 20).length; if (Math.abs(L[m] - L[c]) > 22 && parecidos < 2) s.px[i] = m; } }
+}
 /** Desenha o volume com a frente apontada para o ângulo `a` (0 = direita, 90° = para baixo). incl: inclinação da câmera em radianos. */
 export function gira(vol, a, { incl = Math.PI / 6, escala = .42, pal, contorno = true } = {}) {
   const { p, L, H, M } = vol, ca = Math.cos(a), sa = Math.sin(a), si = Math.sin(incl), ci = Math.cos(incl), R = Math.hypot(L / 2, M) * escala, w = Math.ceil(R * 2) + 4, h = Math.ceil(R * 2 * si + H * ci * escala) + 6, cx = w / 2, cy = h - 3 - R * si, n = w * h;
@@ -46,5 +51,5 @@ export function gira(vol, a, { incl = Math.PI / 6, escala = .42, pal, contorno =
     for (let v = 0; v < g; v++) for (let u = 0; u < g; u++) { const x = x0 + u, y = y0 + v; if (x < 0 || y < 0 || x >= w || y >= h) continue; const o = y * w + x; if (!passo) { if (d > zb[o]) zb[o] = d; } else if (d > zb[o] - (g > 1 ? .6 : 1.6)) { acc[o * 4] += p[i + 3]; acc[o * 4 + 1] += p[i + 4]; acc[o * 4 + 2] += p[i + 5]; acc[o * 4 + 3]++; } }
   }
   const s = new Surface(w, h), memo = pal.memoVolume ??= new Map(); for (let o = 0; o < n; o++) { const q = acc[o * 4 + 3]; if (!q) continue; const r = Math.min(255, acc[o * 4] / q) >> 3, gg = Math.min(255, acc[o * 4 + 1] / q) >> 3, b = Math.min(255, acc[o * 4 + 2] / q) >> 3, key = r << 10 | gg << 5 | b; let c = memo.get(key); if (c === undefined) memo.set(key, c = pal.nearest([r * 8 + 4, gg * 8 + 4, b * 8 + 4])); s.px[o] = c; }
-  if (contorno) s.outline(0); s.ax = cx; s.ay = cy; return s;
+  if (escala > .62) alisa(s, pal); if (contorno) s.outline(0); s.ax = cx; s.ay = cy; return s;
 }

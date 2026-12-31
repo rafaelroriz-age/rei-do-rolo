@@ -27,8 +27,11 @@ export class Road {
    * cam = {x, z}: posição lateral e distância. things: objetos móveis [{img, x, z, size, lift, flipX, map, label, labelColor}].
    * z da câmera fica atrás do jogador por `road.back`.
    */
+  /** Esta pista vai ser desenhada em 3D? */
+  em3d(s) { return !!(this.tema && s.mundo?.ligado && s.mundo.cel.vivo); }
   get back() { return this.camHeight * this.depth; }
   draw(s, cam, things = []) {
+    if (this.em3d(s) && s.mundo.estrada(this, s, cam, things)) return; // com tema e WebGL, a pista sai em 3D de verdade
     const { seg, view, width, colors: base, fog } = this, W = s.w, H = s.h, first = Math.max(0, Math.floor(cam.z / seg)), pct = cam.z / seg - first;
     const camY = this.height(cam.z + this.back) + this.camHeight, hz = H * this.horizon, foco = this.depth * (this.focal || W) / 2;
     const proj = (wy, z, off) => { const k = foco / Math.max(z, 1); return { x: W / 2 + (off - cam.x * width) * k, y: hz + (camY - wy) * k, w: width * k, k }; };
