@@ -406,8 +406,8 @@ test('Mundo 3D: assume a pista com tema e devolve ao falso 3D quando não dá', 
 test('Carros 3D: todos os modelos viram malha fechada, na escala da pista, com pintura, peças e batidas', async () => {
   const { esculpe, temModelo, COMPRIDO } = await import('../rolo/carros3d.js'); let menor = 9, maior = 0;
   for (const m of Object.keys(Ro.MODELOS)) {
-    assert.ok(temModelo(m), m); const de = esculpe({ m, pecas: [] }), novo = esculpe({ m, cor: 'azul', pecas: ['p_aerofolio', 'p_slick', 'p_rebaixa'], uso: { f: 90, l: 90, t: 90 } }, true);
-    for (const q of [de, novo]) { assert.ok(q.malha.v.length > 12 * 3000 && q.malha.v.length < 12 * 16000, m + ' ' + q.malha.v.length / 12); assert.ok(q.malha.v.every(Number.isFinite), m); }
+    assert.ok(temModelo(m), m); const de = esculpe({ m, pecas: [] }), leve = esculpe({ m, pecas: [] }, false, { longe: true }), novo = esculpe({ m, cor: 'azul', pecas: ['p_aerofolio', 'p_slick', 'p_rebaixa'], uso: { f: 90, l: 90, t: 90 } }, true);
+    assert.ok(leve.malha.v.length < de.malha.v.length * .5 && leve.malha.v.every(Number.isFinite), m + " leve"); assert.ok(de.banco.every(Number.isFinite) && de.raio > .08, m); for (const q of [de, novo]) { assert.ok(q.malha.v.length > 12 * 15000 && q.malha.v.length < 12 * 40000, m + ' ' + q.malha.v.length / 12); assert.ok(q.malha.v.every(Number.isFinite), m); }
     let baixo = 9; for (let i = 1; i < de.malha.v.length; i += 12) baixo = Math.min(baixo, de.malha.v[i]); assert.ok(Math.abs(baixo) < .03, `${m} flutua ou afunda: ${baixo}`);
     assert.ok(de.larg > .48 && de.larg < .7, m); if (m !== 'lim') { menor = Math.min(menor, de.comp); maior = Math.max(maior, de.comp); }
   }

@@ -13,7 +13,7 @@ const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, chave = () => 
 const posicaoOk = m => int(m.k, 0, 40000) && Array.isArray(m.v) && m.v.length > 0 && m.v.length < 7 && m.v.every(q => Number.isFinite(q) && Math.abs(q) < 1e7);
 const cartaoOk = c => typeof c === 'string' && c.length < 60 && Object.hasOwn(MODELOS, c.split('|')[0]), ruaOk = m => Array.isArray(m.v) && m.v.length === 4 && m.v.every(q => Number.isFinite(q) && Math.abs(q) < 1e4) && cartaoOk(m.c), desafioOk = m => typeof m.tipo === 'string' && (Object.hasOwn(PROVAS, m.tipo) || Object.hasOwn(RUAS, m.tipo)) && int(m.aposta, 0, TETO_APOSTA) && cartaoOk(m.c);
 /** O cartão 'modelo|cor|preparado|cv' vira o carro que aparece para os outros. */
-export const carroDoCartao = c => { const [m, cor, pr, , vis] = c.split('|'); return { m, cor: CORES.includes(cor) ? cor : null, pecas: [...(pr === '1' ? ['p_turbo', 'p_slick', 'p_ecu'] : []), ...pecasDoVisual(vis)], defeitos: [], sabe: [], swap: {} }; }, cvDoCartao = c => { const v = +c.split('|')[3]; return Number.isFinite(v) && v > 0 && v < 5000 ? Math.round(v) : 0; };
+export const carroDoCartao = c => { const [m, cor, pr, , vis, quem] = c.split('|'); return { m, cor: CORES.includes(cor) ? cor : null, pecas: [...(pr === '1' ? ['p_turbo', 'p_slick', 'p_ecu'] : []), ...pecasDoVisual(vis)], defeitos: [], sabe: [], swap: {}, quem }; }, cvDoCartao = c => { const v = +c.split('|')[3]; return Number.isFinite(v) && v > 0 && v < 5000 ? Math.round(v) : 0; };
 const resultadoOk = (modo, m) => m.fora === true || (modo === 'l' ? Array.isArray(m.l) && m.l.length === 5 && m.l.every(q => int(q, 0, 1e6)) : int(m.v, 0, 1e6));
 
 export class Sala {

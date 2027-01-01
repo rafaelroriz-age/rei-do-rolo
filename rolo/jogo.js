@@ -60,6 +60,7 @@ export function reiDoRolo(folha) {
   return E => {
     const get = n => PLACAS[n] || folha.get(n), ui = new UI(E), rng = new Rng((Date.now() ^ Math.random() * 1e9) >>> 0); let G = null;
     const visual = criaVisual(n => folha.get(n), E.screen.palette), mundo = E.screen.mundo = criaMundo(E, n => folha.get(n), visual), imagem = visual.imagem, som = d => E.sfx(FX[d] || d), meuCarro = () => G.carros.find(c => c.id === G.usado) || G.carros[0], nome = c => MODELOS[c.m].nome;
+    if (mundo) mundo.piloto = () => G?.piloto ? Pi.codigo(G.piloto) : null;
 
     /* ---- jogos salvos e ajustes ---- */
     let vaga = 1, podeSalvar = true; E.save('rolo-teste', 1); if (E.read('rolo-teste', 0) !== 1) podeSalvar = false;

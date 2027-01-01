@@ -113,6 +113,8 @@ Na página, a seção "Folhas de sprites" faz esses ajustes na tela, e "Copiar c
 
 As corridas do Rei do Rolo têm um mundo 3D de verdade atrás dos pixels. `motor/cel.js` desenha em WebGL2 numa segunda tela, com luz em faixas, contorno a tinta, sombra e faróis. `rolo/mundo.js` traz os cenários, as árvores, os prédios e as placas. `rolo/carros3d.js` esculpe os 89 carros: o contorno vem do desenho de lado (`rolo/perfis.js`, medido por `ferramentas/mede_perfil.py`) e os detalhes vêm da ficha de cada modelo. Pintura, peças, preparação e batidas aparecem no modelo. Garagem, anúncios e as outras provas continuam com os sprites, e o painel continua em pixels, por cima.
 
+Cada carro sai em duas versões: a de perto, com vidro transparente, bancos, volante, faróis com lente e rodas que giram e esterçam, e uma leve para quem está longe (`esculpe(c, preparado, { longe: true })`). Quem dirige é um boneco de `rolo/gente3d.js`, que também monta o elenco a pé do Postinho (`ELENCO`).
+
 Para ver os carros sem jogar, abra `ferramentas/carros3d.html?m=h1,c4&ang=30` num servidor local.
 
 - Pista com `r.tema` sai em 3D; pista sem tema continua no falso 3D.
