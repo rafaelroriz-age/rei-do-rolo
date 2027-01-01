@@ -7,19 +7,19 @@ import { fx, fxSoma } from './cartas.js';
 import { novoMercado, andaMercado, geraPedidos, PEDIDOS } from './eventos.js';
 import { efeito, gastaMotor, valeSwap, OPCOES } from './swap.js';
 export const MODELOS = {
-  h1: { nome: 'Caixote 86', preco: 9000, pot: 2.4, ader: 2.5 }, c4: { nome: 'Contador 88', preco: 11000, pot: 3, ader: 2.6 },
-  h3: { nome: 'Bolinha', preco: 14000, pot: 2.2, ader: 3.4 }, lig: { nome: 'Ligeiro Frete', preco: 15000, pot: 2.6, ader: 2.8, frete: 1.6 },
-  alv: { nome: 'Alvorada 97', preco: 19000, pot: 4, ader: 3.8, foto: 'alvorada' }, h2: { nome: 'Pimenta GT', preco: 42000, pot: 5.4, ader: 5.4 },
-  c5: { nome: 'Fagulha 78', preco: 42000, pot: 5.2, ader: 4.4 }, s4: { nome: 'Brisa', preco: 52000, pot: 5.5, ader: 6.4 }, h4: { nome: 'Poeira Rally', preco: 72000, pot: 6.3, ader: 7 },
-  c2: { nome: 'Derrapa S', preco: 79000, pot: 6.8, ader: 5.8 }, c1: { nome: 'Touro V8', preco: 78000, pot: 7.2, ader: 4.6 }, h5: { nome: 'Neon', preco: 88000, pot: 6.6, ader: 6.8 },
+  h1: { nome: 'Caixote 86', preco: 9000, pot: 2.4, ader: 2.5 }, c4: { nome: 'Contador 88', preco: 11500, pot: 3, ader: 2.6 },
+  h3: { nome: 'Bolinha', preco: 12500, pot: 2.2, ader: 3.4 }, lig: { nome: 'Ligeiro Frete', preco: 15000, pot: 2.6, ader: 2.8, frete: 1.6 },
+  alv: { nome: 'Alvorada 97', preco: 20000, pot: 4, ader: 3.8, foto: 'alvorada' }, h2: { nome: 'Pimenta GT', preco: 43000, pot: 5.4, ader: 5.4 },
+  c5: { nome: 'Fagulha 78', preco: 42000, pot: 5.2, ader: 4.4 }, s4: { nome: 'Brisa', preco: 52000, pot: 5.5, ader: 6.4 }, h4: { nome: 'Poeira Rally', preco: 76000, pot: 6.3, ader: 7 },
+  c2: { nome: 'Derrapa S', preco: 80000, pot: 6.8, ader: 5.8 }, c1: { nome: 'Touro V8', preco: 80000, pot: 7.2, ader: 4.6 }, h5: { nome: 'Neon', preco: 88000, pot: 6.6, ader: 6.8 },
   c3: { nome: 'Barão GT', preco: 140000, pot: 7.4, ader: 6.6 }, s2: { nome: 'Flecha GT', preco: 239000, pot: 8.5, ader: 8.2 }, s1: { nome: 'Cunha V12', preco: 260000, pot: 8.8, ader: 7.8 },
   s5: { nome: 'Lagarto 31', preco: 360000, pot: 9.2, ader: 9 }, s3: { nome: 'Vórtice', preco: 520000, pot: 10, ader: 9.4 },
   // montados em carrocerias.js a partir dos desenhos acima
-  tax: { nome: 'Táxi Cansado', preco: 12500, pot: 2.9, ader: 2.7, frete: 1.4 }, per: { nome: 'Perua Família', preco: 13500, pot: 2.9, ader: 2.8, frete: 1.3 }, pic: { nome: 'Caçambinha', preco: 19000, pot: 3.2, ader: 2.9, frete: 1.7 }, van: { nome: 'Furgão Guerreiro', preco: 21000, pot: 2.7, ader: 2.4, frete: 2 },
-  gts: { nome: 'Caixote GTS', preco: 26000, pot: 4.4, ader: 4 }, via: { nome: 'Viatura 05', preco: 32000, pot: 5, ader: 4.6 }, vol: { nome: 'Bolinha Volt', preco: 33000, pot: 4.8, ader: 4.2 }, jip: { nome: 'Trilheiro 4x4', preco: 47000, pot: 4.6, ader: 6.2, frete: 1.3 },
+  tax: { nome: 'Táxi Cansado', preco: 13500, pot: 2.9, ader: 2.7, frete: 1.4 }, per: { nome: 'Perua Família', preco: 13500, pot: 2.9, ader: 2.8, frete: 1.3 }, pic: { nome: 'Caçambinha', preco: 19000, pot: 3.2, ader: 2.9, frete: 1.7 }, van: { nome: 'Furgão Guerreiro', preco: 21000, pot: 2.7, ader: 2.4, frete: 2 },
+  gts: { nome: 'Caixote GTS', preco: 26000, pot: 4.4, ader: 4 }, via: { nome: 'Viatura 05', preco: 33000, pot: 5, ader: 4.6 }, vol: { nome: 'Bolinha Volt', preco: 33000, pot: 4.8, ader: 4.2 }, jip: { nome: 'Trilheiro 4x4', preco: 47000, pot: 4.6, ader: 6.2, frete: 1.3 },
   // folha dos nacionais: cada um tem também a versão batida de leilão e a preparada
-  k9: { nome: 'Kaquinho 97', preco: 12800, pot: 2.5, ader: 3.3 }, x8: { nome: 'Quadradão 84', preco: 10500, pot: 3, ader: 2.7 }, u8: { nome: 'Formigão 87', preco: 11800, pot: 2.6, ader: 2.5, frete: 1.7 }, p9: { nome: 'Palmito 98', preco: 14500, pot: 2.9, ader: 3 },
-  x9: { nome: 'Bolha 96', preco: 15500, pot: 3.2, ader: 3.1 }, e9: { nome: 'Escorpião 95', preco: 20500, pot: 3.9, ader: 4 }, k0: { nome: 'Kaqui 08', preco: 21500, pot: 3.3, ader: 3.9 }, e8: { nome: 'Escorpião XR', preco: 23000, pot: 4.3, ader: 4.1 },
+  k9: { nome: 'Kaquinho 97', preco: 12800, pot: 2.5, ader: 3.3 }, x8: { nome: 'Quadradão 84', preco: 11500, pot: 3, ader: 2.7 }, u8: { nome: 'Formigão 87', preco: 13500, pot: 2.6, ader: 2.5, frete: 1.7 }, p9: { nome: 'Palmito 98', preco: 14500, pot: 2.9, ader: 3 },
+  x9: { nome: 'Bolha 96', preco: 15500, pot: 3.2, ader: 3.1 }, e9: { nome: 'Escorpião 95', preco: 20500, pot: 3.9, ader: 4 }, k0: { nome: 'Kaqui 08', preco: 21000, pot: 3.3, ader: 3.9 }, e8: { nome: 'Escorpião XR', preco: 23000, pot: 4.3, ader: 4.1 },
   x0: { nome: 'Zangado 04', preco: 24500, pot: 4.2, ader: 4.4 }, pa: { nome: 'Perua Barro', preco: 30000, pot: 3.9, ader: 4.8, frete: 1.5 }, p0: { nome: 'Palito Sport', preco: 34000, pot: 4.9, ader: 5.2 }, k1: { nome: 'Kaqui Turbo', preco: 36000, pot: 4.8, ader: 5.4 },
   // folhas JDM/Nordic (j, n) e clássicos (r): o preparado é o desenho de lado da própria folha
   j1: { nome: 'Samurai 4x4', preco: 172000, pot: 7.6, ader: 8.2 },
@@ -28,25 +28,50 @@ export const MODELOS = {
   j4: { nome: 'Besouro Central', preco: 295000, pot: 8.4, ader: 9.0 },
   j5: { nome: 'Barreiro WR', preco: 139000, pot: 7.1, ader: 8.4 },
   j6: { nome: 'Giro Alto R', preco: 86000, pot: 5.9, ader: 7.0 },
-  n1: { nome: 'Perua Viking', preco: 165000, pot: 7.0, ader: 7.6 },
-  n2: { nome: 'Fiorde SUV', preco: 149000, pot: 6.8, ader: 6.8 },
-  n3: { nome: 'Geleira Sedã', preco: 179000, pot: 7.3, ader: 7.4 },
-  n4: { nome: 'Alce Elétrico', preco: 118000, pot: 6.4, ader: 6.6 },
-  n5: { nome: 'Aurora GT', preco: 420000, pot: 9.1, ader: 8.6 },
-  n6: { nome: 'Rena Cross', preco: 145000, pot: 6.6, ader: 7.3 },
+  n1: { nome: 'Perua Viking', preco: 145000, pot: 7.0, ader: 7.6 },
+  n2: { nome: 'Fiorde SUV', preco: 120000, pot: 6.8, ader: 6.8 },
+  n3: { nome: 'Geleira Sedã', preco: 160000, pot: 7.3, ader: 7.4 },
+  n4: { nome: 'Alce Elétrico', preco: 100000, pot: 6.4, ader: 6.6 },
+  n5: { nome: 'Aurora GT', preco: 380000, pot: 9.1, ader: 8.6 },
+  n6: { nome: 'Rena Cross', preco: 120000, pot: 6.6, ader: 7.3 },
   r1: { nome: 'Tijolo Sueco', preco: 27000, pot: 3.6, ader: 3.2, frete: 1.5 },
-  r2: { nome: 'Cupê Bacalhau', preco: 39000, pot: 4.3, ader: 4.4 },
-  r3: { nome: 'Caixa de Rali', preco: 210000, pot: 7.4, ader: 8.8 },
-  r4: { nome: 'Cunha de Rali', preco: 320000, pot: 8.3, ader: 8.7 },
-  r5: { nome: 'Narigudo Z', preco: 68000, pot: 5.6, ader: 5.0 },
-  r6: { nome: 'Marmita 510', preco: 29000, pot: 3.8, ader: 4.2 },
+  r2: { nome: 'Cupê Bacalhau', preco: 33000, pot: 4.3, ader: 4.4 },
+  r3: { nome: 'Caixa de Rali', preco: 200000, pot: 7.4, ader: 8.8 },
+  r4: { nome: 'Cunha de Rali', preco: 285000, pot: 8.3, ader: 8.7 },
+  r5: { nome: 'Narigudo Z', preco: 59000, pot: 5.6, ader: 5.0 },
+  r6: { nome: 'Marmita 510', preco: 26000, pot: 3.8, ader: 4.2 },
   r7: { nome: 'Brutamontes V8', preco: 139000, pot: 8.1, ader: 4.2 },
   r8: { nome: 'Pangaré V8', preco: 132000, pot: 7.7, ader: 4.8 },
-  r9: { nome: 'Jamanta 4x4', preco: 185000, pot: 6.4, ader: 4.4, frete: 2.3 },
-  r10: { nome: 'Calango do Deserto', preco: 275000, pot: 7.8, ader: 6.8, frete: 1.8 },
+  r9: { nome: 'Jamanta 4x4', preco: 145000, pot: 6.4, ader: 4.4, frete: 2.3 },
+  r10: { nome: 'Calango do Deserto', preco: 270000, pot: 7.8, ader: 6.8, frete: 1.8 },
   r11: { nome: 'Fumaça S', preco: 98000, pot: 6.7, ader: 6.3 },
   r12: { nome: 'Tomada GT', preco: 340000, pot: 9.4, ader: 8.3 },
-  con: { nome: 'Touro Aberto', preco: 92000, pot: 7, ader: 4.8 }, dra: { nome: 'Touro Arrancador', preco: 128000, pot: 8.6, ader: 4 }, big: { nome: 'Pé Grande', preco: 135000, pot: 7.6, ader: 6.4 }, lim: { nome: 'Barão Limusine', preco: 139000, pot: 6.4, ader: 4.6, frete: 1.8 },
+  // folhas dos ícones e drift (t) e dos hot hatches e lendas de rali (m)
+  t1: { nome: 'Baguete 16V', preco: 25000, pot: 4.1, ader: 4.6 },
+  t2: { nome: 'Alemão Parcelado', preco: 81000, pot: 6.4, ader: 6.2 },
+  t3: { nome: 'Vovô de Lado', preco: 16500, pot: 3, ader: 3 },
+  t4: { nome: 'Ventania IX', preco: 145000, pot: 7, ader: 8 },
+  t5: { nome: 'Águia Preta V8', preco: 120000, pot: 7.6, ader: 4.5 },
+  t6: { nome: 'Dona Quinze', preco: 83000, pot: 6.3, ader: 5.8 },
+  t7: { nome: 'Sapinho 98', preco: 10000, pot: 2.3, ader: 3.2 },
+  t8: { nome: 'Katana Central', preco: 210000, pot: 7.8, ader: 8.4 },
+  t9: { nome: 'Trovão Nórdico', preco: 820000, pot: 10.8, ader: 9.4 },
+  t10: { nome: 'Joia da Nonna', preco: 710000, pot: 10.4, ader: 9.5 },
+  t11: { nome: 'Azulão Hatch', preco: 105000, pot: 6.5, ader: 7.8 },
+  t12: { nome: 'Roda de Ouro', preco: 140000, pot: 6.9, ader: 8 },
+  m1: { nome: 'Golaço Urbano', preco: 32000, pot: 4.4, ader: 5.2 },
+  m2: { nome: 'Trintão N', preco: 69000, pot: 5.8, ader: 6.4 },
+  m3: { nome: 'Foguete Branco', preco: 57000, pot: 5.6, ader: 6 },
+  m4: { nome: 'Saudade 89', preco: 33000, pot: 4.5, ader: 4 },
+  m5: { nome: 'Canário Luxo', preco: 32000, pot: 4.2, ader: 5 },
+  m6: { nome: 'Cupê de Shopping', preco: 48000, pot: 4.8, ader: 5.6, frete: 1.2 },
+  m7: { nome: 'Perua de Rico', preco: 97000, pot: 5.8, ader: 6.4, frete: 1.5 },
+  m8: { nome: 'Monstro Grupo B', preco: 430000, pot: 9.3, ader: 8.8 },
+  m9: { nome: 'Estratosfera', preco: 195000, pot: 7.6, ader: 8 },
+  m10: { nome: 'Faixa Vermelha', preco: 180000, pot: 7.4, ader: 8.2 },
+  m11: { nome: 'Inglesinho S', preco: 50000, pot: 4.9, ader: 6.2 },
+  m12: { nome: 'Tricilíndrico', preco: 92000, pot: 6.2, ader: 7.4 },
+  con: { nome: 'Touro Aberto', preco: 92000, pot: 7, ader: 4.8 }, dra: { nome: 'Touro Arrancador', preco: 130000, pot: 8.6, ader: 4 }, big: { nome: 'Pé Grande', preco: 135000, pot: 7.6, ader: 6.4 }, lim: { nome: 'Barão Limusine', preco: 115000, pot: 6.4, ader: 4.6, frete: 1.8 },
 };
 for (const [k, m] of Object.entries(MODELOS)) { m.foto ??= k + '_foto'; m.lado ??= k + '_lado'; m.tras ??= k + '_tras'; }
 export const POR_PRECO = Object.keys(MODELOS).sort((a, b) => MODELOS[a].preco - MODELOS[b].preco);
@@ -65,7 +90,7 @@ export const PECAS = {
   p_sub: { nome: 'Subwoofer', preco: 2400, som: 3 }, p_modulo: { nome: 'Módulo de som', preco: 3200, som: 3.5 }, p_corneta: { nome: 'Cornetas', preco: 1300, som: 2 }, p_bateria2: { nome: 'Bateria extra', preco: 900, som: .5, carga: 1, icone: 'p_bateria' },
 };
 export const NACIONAIS = ['x8', 'x9', 'x0', 'p9', 'p0', 'pa', 'k9', 'k0', 'k1', 'e8', 'e9', 'u8'];
-export const NOVOS = [...Array.from({ length: 6 }, (_, i) => 'j' + (i + 1)), ...Array.from({ length: 6 }, (_, i) => 'n' + (i + 1)), ...Array.from({ length: 12 }, (_, i) => 'r' + (i + 1))];
+export const NOVOS = [...Array.from({ length: 6 }, (_, i) => 'j' + (i + 1)), ...Array.from({ length: 6 }, (_, i) => 'n' + (i + 1)), ...Array.from({ length: 12 }, (_, i) => 'r' + (i + 1)), ...Array.from({ length: 12 }, (_, i) => 't' + (i + 1)), ...Array.from({ length: 12 }, (_, i) => 'm' + (i + 1))];
 export const SUCATAS = { ferrugem: 'c4', batido: 'alv', celeiro: 'c1', carcaca: 'alv', ...Object.fromEntries([...NACIONAIS, ...NOVOS].map(m => [m + '_leilao', m])) };
 const HONESTOS = ['vend_comum', 'vend_senhor', 'vend_aflito', 'mul_vo', 'mul_execr', 'mul_mae', 'mul_estud', 'mul_fone'], MALANDROS = ['golp_dinheiro', 'golp_aponta', 'golp_fuma', 'golp_jaqueta', 'mul_noitec', 'mul_tur'], ESPERTOS = ['golp_dinheiro', 'golp_aponta', 'vend_comum', 'vend_aflito', 'mul_noite', 'mul_exec'];
 const NOMES = { vend_comum: ['Beto', 'Carlos', 'Davi'], vend_senhor: ['Seu Nelson', 'Seu Osmar'], vend_aflito: ['Marcos', 'Wagner'], golp_dinheiro: ['Rogério', 'Valmir'], golp_aponta: ['Jeferson', 'Kleber'], golp_fuma: ['Tonho', 'Gil'], golp_jaqueta: ['Ricardão', 'Zé Rolo'],
@@ -143,7 +168,7 @@ export const foto = c => c.sucata || (preparado(c) ? c.m === 'alv' ? 'tunado' : 
 
 /* ---------- anúncios e vendedores ---------- */
 export function geraAnuncio(g, rng) {
-  const teto = Math.max(16000, g.dinheiro * 1.5 + g.carros.reduce((t, c) => t + valor(c), 0) * .4), ids = POR_PRECO, ok = ids.filter(m => MODELOS[m].preco < teto), m = rng.chance(.12) ? rng.pick(ids) : rng.pick(ok.slice(-14)), q = rng.next();
+  const teto = Math.max(16000, g.dinheiro * 1.5 + g.carros.reduce((t, c) => t + valor(c), 0) * .4), ids = POR_PRECO, ok = ids.filter(m => MODELOS[m].preco < teto), m = rng.chance(.12) ? rng.pick(ids) : rng.pick(ok.slice(-26)), q = rng.next();
   // Quatro perfis. O golpe do sinal não tem carro; o do documento tem carro com problema na Justiça.
   const gp = dificuldade(g).golpe, tipo = q < .46 - gp ? 'honesto' : q < .74 - gp * .8 ? 'esperto' : q < .87 - gp * .4 ? 'sinal' : 'documento', c = criaCarro(g, rng, m, { defeitos: tipo === 'honesto' ? rng.int(0, 2) : tipo === 'esperto' ? rng.int(2, 3) : rng.int(0, 1) });
   if (tipo === 'documento') { if (rng.chance(.5)) c.doc.roubado = true; else { c.doc.multas = red(MODELOS[m].preco * rng.range(.12, .3)); c.doc.leilao = rng.chance(.6); } } else if (rng.chance(.12)) c.doc.multas = red(rng.range(200, 900));
@@ -153,7 +178,7 @@ export function geraAnuncio(g, rng) {
   return { id: g.prox++, carro: c, tipo, selo, cara, nome: rng.pick(NOMES[cara]), pede, minimo: pede * (1 - folga), paciencia: pressa ? 4 : 3, dias: selo === 'oportunidade' ? 1 : rng.int(1, 3), chat: [], sinal: tipo === 'sinal' ? 500 : tipo === 'esperto' && rng.chance(.6) ? Math.max(300, Math.min(3000, red(pede * rng.range(.03, .07)))) : 0, texto: M.fala(descreve(tipo, c, pressa, rng, selo), cara) };
 }
 /** Selo do anúncio. Quem é honesto cumpre o que ele promete; os outros usam a palavra como isca. */
-export const RELIQUIAS = new Set(['h1', 'gts', 'c4', 'c5', 'c1', 'x8', 'u8', 'e8', 'tax', 'per', 'r1', 'r2', 'r5', 'r6', 'r7', 'r8']);
+export const RELIQUIAS = new Set(['h1', 'gts', 'c4', 'c5', 'c1', 'x8', 'u8', 'e8', 'tax', 'per', 'r1', 'r2', 'r5', 'r6', 'r7', 'r8', 't3', 't5', 'm4', 'm8', 'm9', 'm10']);
 function escolheSelo(tipo, c, rng) { if (!rng.chance(tipo === 'documento' ? .4 : .62)) return null; const l = { honesto: ['oportunidade', 'casar', 'file', 'falecido', 'investimento', 'rodar', 'rodar', 'reliquia', 'reliquia'], esperto: ['file', 'file', 'casar', 'oportunidade', 'reliquia', 'reliquia'], sinal: ['oportunidade', 'investimento', 'falecido'], documento: ['falecido', 'oportunidade'] }[tipo], s = rng.pick(l); return s === 'reliquia' && !RELIQUIAS.has(c.m) ? null : s; }
 function aplicaSelo(selo, tipo, c, rng) {
   const u = usoDe(c), novo = k => { c.defeitos = []; c.doc.multas = 0; for (const q in u) u[q] = rng.int(0, k); };
@@ -213,7 +238,7 @@ export function compra(g, a) {
 
 /* ---------- impostos e contas ---------- */
 /** Carro antigo não paga IPVA, só o licenciamento. */
-export const ANTIGOS = new Set(['h1', 'gts', 'c4', 'tax', 'per', 'pic', 'c5', 'c1', 'con', 'dra']);
+export const ANTIGOS = new Set(['h1', 'gts', 'c4', 'tax', 'per', 'pic', 'c5', 'c1', 'con', 'dra', 't3', 't5', 'm4', 'm8', 'm9', 'm10']);
 export const IPVA = .02, LICENCA = 90, TRANSFERENCIA = 250, PATIO = 350, CICLO = 14;
 const conta = (g, c, t, v, prazo = 6) => { if (g.imposto && v > 0) g.contas.push({ id: g.prox++, carro: c.id, t, v: red(v, 10), vence: g.dia + prazo, atraso: false }); };
 export const registra = (g, c) => conta(g, c, 'Transferência', TRANSFERENCIA);

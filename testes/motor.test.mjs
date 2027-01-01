@@ -228,7 +228,7 @@ test('Rolo: carro só pra rodar cai na blitz mesmo sem imposto, e regularizar re
 });
 
 test('Rolo: os 24 carros novos têm todas as vistas, preparado, batido e preço', () => {
-  const { d } = abre(), json = JSON.parse(readFileSync(new URL('../rolo/carros.json', import.meta.url))).frames; assert.equal(Ro.NOVOS.length, 24);
+  const { d } = abre(), json = JSON.parse(readFileSync(new URL('../rolo/carros.json', import.meta.url))).frames; assert.equal(Ro.NOVOS.length, 48);
   for (const m of Ro.NOVOS) { for (const v of ['lado', 'foto', 'tras', 'leilao', 'prep']) assert.ok(json[`${m}_${v}`], m + v); assert.ok(Ro.MODELOS[m].preco > 0 && Ro.MODELOS[m].pot > 0 && Ro.MODELOS[m].nome); const t = { m, cor: null, pecas: ['p_turbo', 'p_filtro'], defeitos: [] }; assert.equal(Ro.foto(t), m + '_prep'); assert.equal(Ro.SUCATAS[m + '_leilao'], m); }
   assert.equal(new Set(Object.values(Ro.MODELOS).map(x => x.nome)).size, Object.keys(Ro.MODELOS).length);
 });

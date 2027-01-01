@@ -1,5 +1,5 @@
 // Troca de motor, câmbio e tração, e o acerto fino do carro. Só dados e contas.
-const TRAS = 'c1 c2 c3 c4 c5 alv con dra via lim tax per pic s1 s2 s3 u8 van r1 r2 r4 r5 r6 r7 r8 r11 r12 j2 j3 j4 n5'.split(' '), INT = 'h4 s4 s5 jip big r3 r9 r10 j1 j5 n2 n4 n6'.split(' ');
+const TRAS = 'c1 c2 c3 c4 c5 alv con dra via lim tax per pic s1 s2 s3 u8 van r1 r2 r4 r5 r6 r7 r8 r11 r12 j2 j3 j4 n5 t2 t3 t5 t6 t8 t9 t10 m9 m10'.split(' '), INT = 'h4 s4 s5 jip big r3 r9 r10 j1 j5 n2 n4 n6 t4 t11 t12 m7 m8 m12'.split(' ');
 export const TRACOES = {
   dianteira: { nome: 'Tração dianteira', curto: 'Dianteira', preco: 5000, ader: 0, pot: 0, d: 'Puxa em vez de empurrar. Ruim de drift.' },
   traseira: { nome: 'Tração traseira', curto: 'Traseira', preco: 9500, ader: .2, pot: .2, d: 'Larga melhor e escorrega bonito.' },

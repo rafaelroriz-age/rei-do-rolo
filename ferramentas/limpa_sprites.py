@@ -12,7 +12,7 @@ ent, sai = sys.argv[1], sys.argv[2]
 im = Image.open(ent).convert('RGBA'); A = np.array(im)
 Q = json.load(open('rolo/carros.json'))['frames']
 RODAS = json.loads(subprocess.check_output(['node', '-e', "import('./rolo/carrocerias.js').then(m=>console.log(JSON.stringify(m.RODAS)))"], text=True))
-CARRO = re.compile(r'^(?:[hscxpkeujnr]\d+|pa)_(lado|tras|foto|prep|suc\w*)$')
+CARRO = re.compile(r'^(?:[hscxpkeujnrtm]\d+|pa)_(lado|tras|foto|prep|suc\w*)$')
 SOLTOS = re.compile(r'fumaca|explosao|fogo|moeda|pedras|oleo|agua|emo_|solda|natal|p_|dinheiro')
 SOMBRA = np.array([(25, 32, 44), (22, 25, 33), (20, 28, 38), (31, 37, 46), (13, 24, 31), (27, 29, 31), (24, 32, 44)])
 OITO = np.ones((3, 3), bool); conta = dict(franja=0, sombra=0, soltos=0, furos=0, pneus=0, tortos=0, chuvisco=0)

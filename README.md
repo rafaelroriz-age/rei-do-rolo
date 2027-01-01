@@ -109,7 +109,7 @@ Na página, a seção "Folhas de sprites" faz esses ajustes na tela, e "Copiar c
 
 ## Mundo 3D em cel shading
 
-As corridas do Rei do Rolo têm um mundo 3D de verdade atrás dos pixels. `motor/cel.js` desenha em WebGL2 numa segunda tela, com luz em faixas, contorno a tinta, sombra e faróis. `rolo/mundo.js` traz os cenários, as árvores, os prédios e as placas. `rolo/carros3d.js` esculpe os 65 carros: o contorno vem do desenho de lado (`rolo/perfis.js`, medido por `ferramentas/mede_perfil.py`) e os detalhes vêm da ficha de cada modelo. Pintura, peças, preparação e batidas aparecem no modelo. Garagem, anúncios e as outras provas continuam com os sprites, e o painel continua em pixels, por cima.
+As corridas do Rei do Rolo têm um mundo 3D de verdade atrás dos pixels. `motor/cel.js` desenha em WebGL2 numa segunda tela, com luz em faixas, contorno a tinta, sombra e faróis. `rolo/mundo.js` traz os cenários, as árvores, os prédios e as placas. `rolo/carros3d.js` esculpe os 89 carros: o contorno vem do desenho de lado (`rolo/perfis.js`, medido por `ferramentas/mede_perfil.py`) e os detalhes vêm da ficha de cada modelo. Pintura, peças, preparação e batidas aparecem no modelo. Garagem, anúncios e as outras provas continuam com os sprites, e o painel continua em pixels, por cima.
 
 Para ver os carros sem jogar, abra `ferramentas/carros3d.html?m=h1,c4&ang=30` num servidor local.
 
@@ -146,6 +146,8 @@ As cores vão de 0 a 31 (`motor/paleta.js`). Os índices 32 a 63 ficam livres pa
 - Dois jogadores no mesmo aparelho
 
 **Folhas JDM, Nordic e clássicos.** Mais 24 carros (`ferramentas/recorta_jdm.py`), cada um com lado, anúncio, traseira, batido de leilão e preparado. O leilão só sorteia sucata que o dinheiro do jogador alcança. Antes de publicar em loja: os desenhos nórdicos lembram emblemas de marca real na grade e precisam de revisão.
+
+**Folhas dos ícones e dos hot hatches.** Mais 24 carros (`python3 ferramentas/recorta_hatches.py ICONES.png HATCHES.png ATLAS SAIDA`), de populares a hipercarros e lendas de rali. Os preços saem da força e da aderência de cada carro (`exp(8.1 + pot×0.4 + ader×0.13) × 0.85`), com um ajuste por raridade; os antigos que estavam muito fora dessa curva foram aproximados dela.
 
 **Marcas** (`rolo/marcas.js`). Onze marcas inventadas. Cada uma muda o preço do conserto e a procura; vender 3 carros da mesma vira freguês.
 
