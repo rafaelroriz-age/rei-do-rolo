@@ -8,6 +8,8 @@ import { Botoes, COR } from './botoes.js';
 import { TINTA, RUAS, escreve } from './turma.js';
 import { ZOEIRAS } from './sala.js';
 import { FX, hash } from '../jogos/comum.js';
+import { esculpePessoa } from './gente3d.js';
+import { codigo, doCodigo, NOVO } from './piloto.js';
 
 const MUSICA = { bpm: 92, tracks: [{ wave: 'saw', v: .05, notes: 'A3 . . A3 . C4 . . D4 . C4 . A3 . . . | G3 . . G3 . A#3 . . C4 . A#3 . G3 . . . | A3 . . A3 . C4 . . E4 . D4 . C4 . . . | D4 . C4 . A3 . G3 . A3 - - . . . . .' }, { wave: 'tri', v: .42, notes: 'A1 . . . A1 . . A1 . . A1 . . . G1 . | G1 . . . G1 . . G1 . . G1 . . . A1 . | A1 . . . A1 . . A1 . . A1 . . . C2 . | D2 . . . C2 . . A1 . . A1 . . . . .' }, { wave: 'drum', v: .26, notes: 'k . h . s . h . k k h . s . h h' }] };
 const CORREDORES = [['Zé do Brique', 'golp_jaqueta'], ['Juninho Dois Canos', 'golp_fuma'], ['Dona Neide Turbo', 'mul_exec'], ['Cleitin Rebaixado', 'mec_sujo'], ['Vô do Aspirado', 'vend_senhor'], ['Paty do Escape', 'mul_festa'], ['Marquinho Sem Freio', 'piloto'], ['Rato do Viaduto', 'golp_aponta'], ['Tia do Delivery', 'mul_mae_b'], ['Careca da Turbina', 'vend_comum']];
@@ -56,6 +58,9 @@ export function postinho(k, x) {
   const acaba = (ganhou, txt, v = 0) => { const d = disputa; if (d.sala) { chegaSala(d.tipo === 'zerinho' && ganhou !== null ? d.voltas * 100 : d.tipo === 'radar' && d.melhor ? d.melhor : d.tipo === 'entrega' && ganhou ? d.tempo : null); return; } disputa = null; if (d.rival) { d.rival.v = 0; } if (ganhou) { est.vit += d.tipo === 'racha'; paga(d.id || d.tipo, v, txt); } else { if (d.id) est.feitos[d.id] = 1; som('hurt'); diz(txt, 240, 11); } const c = x.fimDaDisputa?.(d.tipo, ganhou, v, batidas, { x: p.x, z: p.z, a: p.a }); if (c) { saiu = true; E.go(c); } };
 
   /* ---- amigos ---- */
+  /** Quem está com o carro parado desce: o boneco fica ao lado da porta do motorista. */
+  let parado = 0;
+  const desce = (obj, cod, c) => { const pil = doCodigo(cod); if (!pil || !m) return; m.modela('pil:' + cod, () => esculpePessoa(pil)); const fx = Math.sin(c.a), fz = Math.cos(c.a); obj.push(['pil:' + cod, c.x - fz * .5 - fx * .05, .06, c.z + fx * .5 - fz * .05, c.a + Math.PI - .5, 1]); };
   const S = () => x.sala?.(), amigosAqui = () => { const s = S(); return s ? Object.entries(s.ruas).filter(([id, q]) => +id !== s.eu && s.agora() - q.t < 4500 && s.jogador(+id)).map(([id, q]) => ({ id: +id, q, j: s.jogador(+id) })) : []; };
   /** Começa a disputa que a sala fechou. O caminho sai da semente, então é igual para todos. */
   const largaSala = r => {
@@ -125,6 +130,7 @@ export function postinho(k, x) {
       for (const r of RADARES) obj.push(['radar3d', r.x + (r.eixo ? 0 : RUA + .3), .06, r.z + (r.eixo ? RUA + .3 : 0), r.eixo ? Math.PI / 2 : 0, 1]); ADESIVOS.forEach(([a, b], i) => { if (!est.achados.includes(i)) obj.push(['adesivo', a, .1, b, t * .05, 1]); });
       for (const q of gente) { const f = get(q.g); figs.push({ img: f, x: q.x, y: .06, z: q.z, h: .66, w: .66 * f.w / f.h, flipX: q.x > p.x }); } for (const r of rivais) if (!(disputa?.rival?.id === r.id)) { const f = get(r.cara); figs.push({ img: f, x: r.x + Math.cos(r.a) * -.75, y: .05, z: r.z + Math.sin(r.a) * .75, h: .66, w: .66 * f.w / f.h }); }
       const eu = { c: carro, x: p.x, z: p.z, a: p.a, eu: 1, tom: 1.75 }, l = [eu, ...tr.l.filter(c => Math.hypot(c.x - cam.x, c.z - cam.z) > 1.9).map(c => ({ c: c.carro, x: c.x, z: c.z, a: c.a })), ...vagas, ...rivais.filter(r => disputa?.rival?.id !== r.id).map(r => ({ c: r.carro, x: r.x, z: r.z, a: r.a, y: .02 })), ...(disputa?.rival ? [{ c: disputa.rival.carro, x: disputa.rival.x, z: disputa.rival.z, a: disputa.rival.a }] : []), ...am.map(({ q }) => ({ c: q.carro, x: q.x, z: q.z, a: q.a, tom: 1.7 }))];
+      parado = Math.abs(p.v) < .08 ? parado + 1 : 0; if (parado > 45 && !disputa) desce(obj, codigo(x.piloto?.() || NOVO()), p); for (const { q } of am) if (Math.abs(q.v[3]) < .08) desce(obj, q.c.split('|')[5], { x: q.v[0], z: q.v[1], a: q.v[2] });
       ui.alvo = null; na = m.livre(s, { cam, tema: TEMA_HORA[x.hora()], alcance: noite ? [16, 46] : [26, 74], longe: 100, fixas: ['cidadeChao'], inteiros: ['cidadeCasas'], objetos: obj, figuras: figs, focos, carros: l, corta: tapa, farol: noite ? p : null }) || (() => [w / 2, h / 2, -1]); ui.begin(s); ui.keys = false;
       const nome = (a, X, y, Z, cor) => { const [q, r, d] = na(X, y, Z); if (d > .5 && d < 26 && r > 24) s.text(a, clamp(q, a.length * 3 + 2, w - a.length * 3 - 2), r - 9, cor, { align: 'center', outline: 0 }); };
       for (const { q, j } of am) nome(q.cv && Math.hypot(q.x - p.x, q.z - p.z) < 5 ? `${j.nome} ${q.cv}cv` : j.nome, q.x, .85, q.z, TINTA[j.cor] ?? 7); if (S()) for (const { id, q } of am) { const z = S().zoando[id]; if (z && S().agora() - z.t < 3500) { const [a, b, d] = na(q.x, 1.1, q.z); if (d > .5 && d < 20) balao(s, ZOEIRAS[z.i], a, b - 10); } }

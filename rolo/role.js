@@ -1,4 +1,6 @@
 // O rolê com a sala: chamar para a disputa valendo dinheiro, responder de qualquer tela e fazer rolo de carro com um amigo.
+import { codigo, NOVO } from './piloto.js';
+import { codigoVisual, TUNING } from './tuning.js';
 import { MODELOS, DEFEITOS, PECAS, estado, ficha, reais, valor } from './regras.js';
 import { numeros } from './swap.js';
 import { PROVAS, RUAS, provaDe } from './turma.js';
@@ -10,7 +12,7 @@ const FECHOU = ['Rolo fechado, sem devolução!', 'Foi bom fazer negócio. Dispe
 export function criaRole(k) {
   const { E, cena, vai, ui, titulo, painel, imagem, som, cores: { AMARELO, VERDE, AZUL, VERM, CINZA, C } } = k, S = () => k.S(), ROXO = [28, 29, 1, 7]; let tipo = 'rua', aposta = 100, ignorei = 0, trocaIgnorada = 0, chegou = {}, feitas = new Set(), nota = null;
   const nome = id => S()?.jogador(id)?.nome || 'Alguém', soma = o => o.d + o.c.reduce((t, c) => t + valor(c, true), 0), g = () => k.jogo(), vale = v => v ? reais(v) : 'na amizade', diz = (t, cor = 13) => { nota = { t, cor, ate: E.frame + 300 }; };
-  const cartao = () => { const c = k.carroDoRole(), cv = numeros(ficha(c)).cv; return `${c.m}|${c.cor || S()?.meu?.cor || ''}|${+(c.pecas.length > 1)}|${Math.min(4999, cv)}`; };
+  const cartao = () => { const c = k.carroDoRole(), cv = numeros(ficha(c)).cv; return `${c.m}|${c.cor || S()?.meu?.cor || ''}|${+(c.pecas.filter(k => !TUNING[k]).length > 1)}|${Math.min(4999, cv)}|${codigoVisual(c.pecas)}|${codigo(k.piloto?.() || NOVO())}`; };
 
   /* ---- chamar ---- */
   const podeTipo = t => !!PROVAS[t] || k.com3d(), chama = () => { som('power'); S()?.desafio({ a: 'chama', tipo, aposta, c: cartao() }); k.postinho(); };

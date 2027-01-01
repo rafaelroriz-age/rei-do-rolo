@@ -481,3 +481,33 @@ test('Online: a mesa devolve, paga e cobra certo quando alguém arrega, cai ou f
 test('Online: antes da sala dá para escolher o jogo salvo, começar um novo ou só visitar', () => {
   for (const o of [{}, { w: 512, h: 288 }]) { const g = Ro.novoJogo(new G.Rng(2)); g.dinheiro = 7777; g.mesa = { sala: 'velha', n: 1, v: 500 }; const { E, d } = abre(null, { ...o, disco: { 'rolo-2': JSON.stringify(g) } }); passa(E, 3); let foi = 0; E.enter(d.comAmigos()); passa(E, 2); d.comAmigos.comJogo(() => { foi++; }); passa(E, 40); assert.equal(E.scene.tipo, 'quemVai'); toque(E, d, z => z.y === 158); assert.equal(foi, 1); assert.equal(d.jogo.dinheiro, 8277); assert.equal(d.jogo.mesa, undefined); d.comAmigos.comJogo(() => { foi++; }); assert.equal(foi, 2); }
 });
+
+test('Tuning: cada encaixe leva uma peça, o balcão recompra a antiga e o visual vai para a sala', async () => {
+  const R = await import('../rolo/regras.js'), { TUNING, codigoVisual, pecasDoVisual } = await import('../rolo/tuning.js'), { carroDoCartao } = await import('../rolo/sala.js');
+  const c = { m: 'x8', pecas: ['p_aerofolio', 'p_turbo'], defeitos: [], sabe: [] };
+  assert.equal(R.instala(c, 'k_asa_gt'), R.revendaPeca('p_aerofolio')); assert.deepEqual(c.pecas, ['p_turbo', 'k_asa_gt']);
+  assert.equal(R.instala(c, 'k_roda_mesh'), 0); R.instala(c, 'k_neon_rosa'); R.instala(c, 'k_coil');
+  assert.equal(R.preparado(c), false, 'peça de enfeite não conta como preparação');
+  const v = codigoVisual(c.pecas); assert.deepEqual(new Set(pecasDoVisual(v)), new Set(['k_asa_gt', 'k_roda_mesh', 'k_neon_rosa', 'k_coil']));
+  assert.ok(carroDoCartao(`x8|preto|0|100|${v}|0000000`).pecas.includes('k_asa_gt'));
+  for (const [k, q] of Object.entries(TUNING)) { assert.ok(q.nome && q.preco > 0 && q.slot && q.icone, k); }
+});
+test('Piloto: comprar e vestir pela tela, o código ida e volta e o equipamento fazendo efeito', async () => {
+  const P = await import('../rolo/piloto.js'), R = await import('../rolo/regras.js'), G = await import('../rolo/gente3d.js'), { Rng } = await import('../motor/index.js');
+  const { abre, toca, passa } = await import('./rolo.mjs'), { E, d } = abre(); d.jogo = R.novoJogo(new Rng(3)); R.jogador(d.jogo); d.jogo.tut = 0; d.jogo.dinheiro = 5000;
+  const botao = nome => { E.render(); const z = d.ui.zones.find(q => q.nome === nome); assert.ok(z, nome); toca(E, z.x + z.w / 2, z.y + z.h / 2); };
+  E.go(d.meuPiloto()); passa(E, 40); botao('Aba Casco'); botao('Aberto'); botao('Comprar');
+  assert.equal(d.jogo.piloto.capacete, 1); assert.equal(d.jogo.dinheiro, 4400); assert.ok(P.amortece(d.jogo.piloto) < 1);
+  const p = d.jogo.piloto, ida = P.doCodigo(P.codigo(p)); assert.equal(ida.capacete, 1); assert.equal(ida.corpo, p.corpo);
+  assert.equal(P.doCodigo('9999999'), null); assert.ok(G.esculpePessoa(p).v.length > 1000);
+  botao('Voltar');
+});
+test('Tuning: a loja prova, instala e tira', async () => {
+  const R = await import('../rolo/regras.js'), { Rng } = await import('../motor/index.js');
+  const { abre, toca, passa } = await import('./rolo.mjs'), { E, d } = abre(); d.jogo = R.novoJogo(new Rng(3)); R.jogador(d.jogo); d.jogo.tut = 0; d.jogo.dinheiro = 20000;
+  const c = R.criaCarro(d.jogo, new Rng(7), 'x8', { defeitos: 0 }); d.jogo.carros = [c]; c.pecas = [];
+  const botao = nome => { E.render(); const z = d.ui.zones.find(q => q.nome === nome); assert.ok(z, nome); toca(E, z.x + z.w / 2, z.y + z.h / 2); };
+  E.go(d.tuning(c)); passa(E, 40); botao('Aba Asas'); botao('Asa GT'); assert.deepEqual(c.pecas, [], 'provar não compra'); botao('Instalar');
+  assert.deepEqual(c.pecas, ['k_asa_gt']); assert.equal(d.jogo.dinheiro, 20000 - R.precoPeca(R.PECAS.k_asa_gt));
+  botao('Asa GT'); botao('Tirar'); assert.deepEqual(c.pecas, []);
+});

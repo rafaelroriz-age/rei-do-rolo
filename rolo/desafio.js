@@ -3,7 +3,7 @@
 import { MODELOS, PECAS, CORES } from './regras.js';
 import { MOTORES, CAMBIOS, TRACOES } from './swap.js';
 import { PROVAS, Trilho } from './turma.js';
-const A = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_', L = [...A], kPec = Object.keys(PECAS), kMot = Object.keys(MOTORES), kCam = Object.keys(CAMBIOS), kTra = Object.keys(TRACOES);
+const A = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_', L = [...A], kPec = Object.keys(PECAS).filter(k => !PECAS[k].tuning), kMot = Object.keys(MOTORES), kCam = Object.keys(CAMBIOS), kTra = Object.keys(TRACOES);
 const vale = m => Object.hasOwn(PROVAS, m) && PROVAS[m].codigo, temFita = m => PROVAS[m].tipo === 'tempo', PASSO = m => m === 'a' ? 20 : 60;
 const num = (v, n) => { let s = ''; v = Math.max(0, Math.min(64 ** n - 1, Math.round(v))); while (n--) { s = L[v % 64] + s; v = Math.floor(v / 64); } return s; }, le = s => [...s].reduce((t, c) => t * 64 + A.indexOf(c), 0);
 const soma = s => { let h = 7; for (const c of s) h = (h * 33 + c.charCodeAt(0)) % 4096; return num(h, 2); };

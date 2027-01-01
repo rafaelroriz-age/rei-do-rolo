@@ -1,4 +1,6 @@
 // As regras do Rei do Rolo, sem desenho nenhum: carros, preços, golpes, vendedores, compradores.
+import { TUNING, ENCAIXE, ICONES } from './tuning.js';
+import { maoBoa, descontoOficina, NOVO as PILOTO_NOVO } from './piloto.js';
 import * as M from './memes.js';
 
 import { MARCAS, marcaDe, fregues } from './marcas.js';
@@ -89,6 +91,15 @@ export const PECAS = {
   p_nos: { nome: 'Nitro (NOS)', preco: 3500, nos: 3 }, p_amortecedor: { nome: 'Suspensão', preco: 2200, ader: 1 }, p_freio: { nome: 'Freio ventilado', preco: 1800, ader: .6 }, p_slick: { nome: 'Pneu slick', preco: 2600, ader: 1.2 }, p_aerofolio: { nome: 'Aerofólio', preco: 1600, ader: .6 }, p_rebaixa: { nome: 'Mola cortada', preco: 700, ader: .3, icone: 'p_molas', dica: 'Rebaixa o carro' },
   p_sub: { nome: 'Subwoofer', preco: 2400, som: 3 }, p_modulo: { nome: 'Módulo de som', preco: 3200, som: 3.5 }, p_corneta: { nome: 'Cornetas', preco: 1300, som: 2 }, p_bateria2: { nome: 'Bateria extra', preco: 900, som: .5, carga: 1, icone: 'p_bateria' },
 };
+for (const [k, ic] of Object.entries(ICONES)) PECAS[k].icone = ic;
+for (const [k, s] of Object.entries(ENCAIXE)) PECAS[k].slot = s;
+Object.assign(PECAS, TUNING);
+/** A peça que sai para esta entrar (mesmo encaixe), se houver. */
+export const noEncaixe = (c, k) => PECAS[k].slot ? c.pecas.find(o => o !== k && PECAS[o].slot === PECAS[k].slot) : undefined;
+/** Peça usada volta para o balcão por menos da metade. */
+export const revendaPeca = k => red(PECAS[k].preco * .4, 10);
+/** Põe a peça no carro. Devolve o que o balcão paga pela que saiu. */
+export function instala(c, k) { const v = noEncaixe(c, k); c.pecas = [...c.pecas.filter(o => o !== v && o !== k), k]; return v ? revendaPeca(v) : 0; }
 export const NACIONAIS = ['x8', 'x9', 'x0', 'p9', 'p0', 'pa', 'k9', 'k0', 'k1', 'e8', 'e9', 'u8'];
 export const NOVOS = [...Array.from({ length: 6 }, (_, i) => 'j' + (i + 1)), ...Array.from({ length: 6 }, (_, i) => 'n' + (i + 1)), ...Array.from({ length: 12 }, (_, i) => 'r' + (i + 1)), ...Array.from({ length: 12 }, (_, i) => 't' + (i + 1)), ...Array.from({ length: 12 }, (_, i) => 'm' + (i + 1))];
 export const SUCATAS = { ferrugem: 'c4', batido: 'alv', celeiro: 'c1', carcaca: 'alv', ...Object.fromEntries([...NACIONAIS, ...NOVOS].map(m => [m + '_leilao', m])) };
@@ -119,7 +130,7 @@ export function migra(g) {
 }
 
 /** Campos do modo história, dos impostos e dos trabalhos. */
-const EXTRA = () => ({ modo: 'livre', imposto: false, contas: [], hist: null, honra: 50, placas: 0, nota: 4.5, corridas: 0, trab: { dia: 0, n: {} }, servicos: 0, provas: 0, noite: { dia: 0, n: 0, procurado: 0, fugas: 0, vit: {} }, sono: 0, viradas: 0, copa: null, copas: {}, tal: T.novoTal(), marcas: {}, multado: 0, rogue: null, efeitos: [], evs: [], pedidos: [], mercado: null });
+const EXTRA = () => ({ piloto: PILOTO_NOVO(), modo: 'livre', imposto: false, contas: [], hist: null, honra: 50, placas: 0, nota: 4.5, corridas: 0, trab: { dia: 0, n: {} }, servicos: 0, provas: 0, noite: { dia: 0, n: 0, procurado: 0, fugas: 0, vit: {} }, sono: 0, viradas: 0, copa: null, copas: {}, tal: T.novoTal(), marcas: {}, multado: 0, rogue: null, efeitos: [], evs: [], pedidos: [], mercado: null });
 /** guiado: começa com um anúncio honesto e simples, para o tutorial. */
 export function novoJogo(rng, guiado = false) { const g = { v: VERSAO, tut: guiado, dinheiro: 12000, dia: 1, hora: 0, rep: 50, carros: [], vagas: 3, anuncios: [], propostas: [], metas: {}, vitorias: { arrancada: 0, circuito: 0, touge: 0, borrachao: 0, som: 0, drift: 0 }, usado: null, prox: 1, vendas: 0, lucro: 0, escapou: 0, caiu: 0, ...EXTRA() }; g.mercado = novoMercado(rng); const de = dono; dono = g; if (guiado) g.anuncios.push(anuncioGuia(g, rng)); geraAnuncios(g, rng); dono = de; return g; }
 /** Quanto a marca deste carro está valendo hoje: 1 é a tabela. */
@@ -154,15 +165,15 @@ export function valor(c, soSabidos = false) {
   return Math.max(500, p * mercadoDe(c.m) * (1.06 - (soSabidos ? c.km : c.kmReal || c.km) / 1.6e6) * (c.kmReal && !soSabidos ? .85 : 1) * gasto * k * (doc && c.doc.leilao ? .8 : 1) * (c.doc.rodar ? .5 : 1) * (c.reliquia ? 1.25 : 1) * (c.doc.alterado ? .9 : 1) + valeSwap(c) - (doc ? c.doc.multas : 0) + c.pecas.reduce((t, q) => t + PECAS[q].preco * .7, 0));
 }
 /** O carro do vô (modo história) sai pelo preço da peça. */
-export const conserto = (c, d) => red((MODELOS[c.m].preco * DEFEITOS[d].custo + DEFEITOS[d].fixo) * taxaOficina(c) * (c.avo ? .35 : 1), 50);
+export const conserto = (c, d) => red((MODELOS[c.m].preco * DEFEITOS[d].custo + DEFEITOS[d].fixo) * taxaOficina(c) * (c.avo ? .35 : 1) * descontoOficina(dono?.piloto), 50);
 /** cru = true: só o carro, sem a mão do dono. */
 export function ficha(c, cru = false) {
   const m = MODELOS[c.m], sw = efeito(c, m.pot); let pot = sw.pot, ader = m.ader + sw.ader, nos = 0, som = 1, carga = 1; for (const q of c.pecas) { som += PECAS[q].som || 0; carga += PECAS[q].carga || 0; pot += PECAS[q].pot || 0; ader += PECAS[q].ader || 0; nos += PECAS[q].nos || 0; }
-  const u = c.uso || VAZIO; pot *= 1 - u.motor * .0015 - u.f * .0005; ader *= 1 - u.pneu * .0022 - u.susp * .001 - u.freio * .0006; const d = c.defeitos; if (d.includes('motor')) pot *= .65; if (d.includes('cambio')) pot *= .85; if (d.includes('lataria')) pot *= .9; if (d.includes('pneu')) ader *= .7; if (d.includes('freio')) ader *= .85; if (d.includes('chassi')) ader *= .75; if (d.includes('eletrica')) carga *= .6; const g = cru ? null : meu(c); if (g) { const t = (k, v) => T.mix(g, k, v, 0); pot *= 1 + t('g6', .04) + t('v2', .06) + t('v6', .05); ader *= 1 + t('v3', .06) + t('v6', .06) - (T.temFama(g, 'rodadura') ? .06 : 0); pot *= fx(g, 'pot'); ader *= fx(g, 'ader'); } return { pot: Math.max(1, pot), ader: Math.max(1, ader), nos: sw.semNos ? 0 : nos, som, carga, tracao: sw.tracao, rel: sw.rel, auto: sw.auto };
+  const u = c.uso || VAZIO; pot *= 1 - u.motor * .0015 - u.f * .0005; ader *= 1 - u.pneu * .0022 - u.susp * .001 - u.freio * .0006; const d = c.defeitos; if (d.includes('motor')) pot *= .65; if (d.includes('cambio')) pot *= .85; if (d.includes('lataria')) pot *= .9; if (d.includes('pneu')) ader *= .7; if (d.includes('freio')) ader *= .85; if (d.includes('chassi')) ader *= .75; if (d.includes('eletrica')) carga *= .6; const g = cru ? null : meu(c); if (g) { const t = (k, v) => T.mix(g, k, v, 0); pot *= 1 + t('g6', .04) + t('v2', .06) + t('v6', .05); ader *= 1 + t('v3', .06) + t('v6', .06) - (T.temFama(g, 'rodadura') ? .06 : 0); pot *= fx(g, 'pot'); ader *= fx(g, 'ader') * maoBoa(g.piloto); } return { pot: Math.max(1, pot), ader: Math.max(1, ader), nos: sw.semNos ? 0 : nos, som, carga, tracao: sw.tracao, rel: sw.rel, auto: sw.auto };
 }
 export const anda = c => !c.preso && !c.sucata;
 /** Com duas peças ou mais, estes modelos ganham o visual de carro preparado. */
-export const preparado = c => c.pecas.length > 1 && (c.m === 'alv' || NACIONAIS.includes(c.m) || NOVOS.includes(c.m));
+export const preparado = c => c.pecas.filter(k => !TUNING[k]).length > 1 && (c.m === 'alv' || NACIONAIS.includes(c.m) || NOVOS.includes(c.m));
 /** Nome do quadro da folha que mostra o carro como ele está. */
 export const foto = c => c.sucata || (preparado(c) ? c.m === 'alv' ? 'tunado' : c.m + '_prep' : MODELOS[c.m].foto);
 
@@ -334,7 +345,7 @@ export function dorme(g, rng) {
   if (g.dinheiro < 0 && !g.carros.length && !g.ajuda && !g.rogue) { g.ajuda = true; g.dinheiro += 5000; n.push({ cara: 'vend_senhor', texto: 'Seu avô emprestou R$ 5.000 para recomeçar. Só desta vez!' }); }
   for (const a of g.anuncios) if (a.reserva && a.dias <= 1) { const v = perdeSinal(g, a); n.push({ cara: a.cara, texto: `${a.nome} vendeu o ${MODELOS[a.carro.m].nome} para outro e ficou com o seu sinal de ${reais(v)}.` }); }
   impostos(g, n); { const q = g.tut ? null : andaMercado(g, rng); if (q) n.push(q); } geraAnuncios(g, rng); if (!g.tut) geraPedidos(g, rng); g.propostas = g.propostas.filter(() => rng.chance(.6)); geraPropostas(g, rng);
-  if (g.tut && !g.propostas.length) { const c = g.carros.find(o => o.venda); if (c) g.propostas.push({ id: g.prox++, carro: c.id, tipo: 'normal', valor: red(Math.max(c.pago + 900, Math.min(c.venda, valor(c, true)))), cara: 'comprador_dinheiro', texto: 'Tá disponível? Gostei, pago isso.' }); }
+  if (g.tut) { const c = g.carros.find(o => o.venda); if (c && !g.propostas.some(p => p.carro === c.id && p.valor >= c.pago + 900)) g.propostas = [{ id: g.prox++, carro: c.id, tipo: 'normal', valor: red(Math.max(c.pago + 900, Math.min(c.venda, valor(c, true)))), cara: 'comprador_dinheiro', texto: 'Tá disponível? Gostei, pago isso.' }]; }
   if (g.propostas.length) n.push({ cara: 'comprador_dinheiro', texto: `Você tem ${g.propostas.length} ${g.propostas.length > 1 ? 'propostas' : 'proposta'} de compra no celular.` }); return n;
 }
 export const METAS = [['compra', 'Comprar o primeiro carro'], ['lucro', 'Vender com lucro'], ['golpe', 'Escapar de um golpe'], ['sucata', 'Restaurar uma sucata do leilão'], ['arrancada', 'Vencer uma arrancada'], ['circuito', 'Vencer no circuito'], ['touge', 'Vencer um duelo na serra'], ['borrachao', 'Vencer um borrachão'], ['drift', 'Vencer uma competição de drift'], ['som', 'Vencer um campeonato de som'], ['racha', 'Vencer um racha da madrugada'], ['fuga', 'Despistar a polícia'], ['cem', 'Juntar R$ 100.000'], ['copa', 'Vencer uma copa'], ['swap', 'Fazer um swap'], ['gp', 'Vencer o Grande Prêmio']];

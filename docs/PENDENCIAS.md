@@ -8,3 +8,4 @@
 - [ ] Testar com controle (USB e Bluetooth).
 - [ ] Opção de letra maior.
 - [ ] Devolver a aposta se a página recarregar no meio da corrida.
+- [ ] Conferir se as rodas e os kits das folhas de peças não lembram demais produtos de marcas reais.

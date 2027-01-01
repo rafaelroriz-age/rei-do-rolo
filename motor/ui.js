@@ -20,7 +20,7 @@ export class UI {
     const l = wrap(label, Math.max(3, Math.floor((tw + 1) / 6))), y0 = y + (h - 3 - l.length * 10 + 3) / 2; l.forEach((q, i) => s.text(q, tx, y0 + i * 10, t, { align: 'center' }));
     if (this.isFocus(x, y)) s.frame(x - 2, y - 2, w + 4, h + 3, 7);
     if (!off && this.alvo && nome.startsWith(this.alvo)) this.aponta(x, y, w, h);
-    if (!off && fn) this.zone(x, y, w, h, fn);
+    if (!off && fn) this.zone(x, y, w, h, fn).nome = nome;
   }
   /** Moldura piscando em volta do que o tutorial quer que a pessoa toque. */
   aponta(x, y, w, h) { this.apontado = { x, y, w, h }; const k = this.E.frame >> 3 & 1; this.s.frame(x - 1 - k, y - 1 - k, w + 2 + k * 2, h + 1 + k * 2, 14); this.s.frame(x - 2 - k, y - 2 - k, w + 4 + k * 2, h + 3 + k * 2, 10); }

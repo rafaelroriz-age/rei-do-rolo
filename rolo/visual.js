@@ -1,6 +1,7 @@
 // Pintura e peças visíveis dos carros: tudo é feito uma vez sobre o sprite original e guardado.
 import { Surface, CLEAR } from '../motor/index.js';
 import { MODELOS, NACIONAIS, NOVOS, foto, preparado } from './regras.js';
+import { codigoVisual, TUNING } from './tuning.js';
 import { volume, gira, CAMERA } from './volume.js';
 import { FEITOS, KIT, usaPaleta, rodasDe } from './carrocerias.js';
 
@@ -41,7 +42,7 @@ export function criaVisual(folha, pal) {
     else if (b) { tex = folha(b + '_foto'); if (tinta) tex = pinta(b + '_foto', tex, tinta); cam = [...CAMERA[b], folha(b + '_lado').w, q?.sobe || 0]; }
     if (cam && c.pecas.includes('p_rebaixa') && !kit) cam[7] -= 3; const v = volume(lado, tras, pal, tex, cam, kit && !!KIT[m].asa || c.pecas.includes('p_aerofolio') && !JA_TEM_ASA.has(m) && m !== 'alv'); if (vols.size > 24) vols.delete(vols.keys().next().value); vols.set(k, v); return v;
   };
-  const chave = c => c.m + '|' + (c.cor || '') + '|' + ['p_aerofolio', 'p_slick', 'p_rebaixa'].map(p => +c.pecas.includes(p)).join('') + (preparado(c) ? 't' : '') + (c.semAsa ? 's' : '') + marcas(c).join('');
+  const chave = c => c.m + '|' + (c.cor || '') + '|' + ['p_aerofolio', 'p_slick', 'p_rebaixa'].map(p => +c.pecas.includes(p)).join('') + codigoVisual(c.pecas) + (preparado(c) ? 't' : '') + (c.semAsa ? 's' : '') + marcas(c).join('');
   const H = pal.rgb.map(c => c && hsl(c)), cache = new Map(), corpos = new Map();
   /** Qual é a cor da lataria neste sprite: um matiz, ou null para carro branco, prata ou bege. */
   const corpo = (nome, img) => {
@@ -68,7 +69,7 @@ export function criaVisual(folha, pal) {
   /** Ajusta o centro calculado para o aro de verdade: onde há mais cinza claro. */
   const centra = (img, [cx, cy, rx, ry]) => { let b = -1, m = [cx, cy]; for (let v = -4; v <= 4; v++) for (let u = -7; u <= 7; u++) { let n = 0; for (let y = -ry * .6 | 0; y <= ry * .6; y++) for (let x = -rx * .6 | 0; x <= rx * .6; x++) { const c = img.pget(Math.round(cx + u + x), Math.round(cy + v + y)), q = H[c]; if (q && q[1] < .25 && q[2] > .3 && frio(c)) n++; } n -= (Math.abs(u) + Math.abs(v)) * .4; if (n > b) { b = n; m = [cx + u, cy + v]; } } return m; };
   const OURO = [15, 17, 12, 13, 14], veste = (img, c, vista) => {
-    const asa = c.pecas.includes('p_aerofolio') && !JA_TEM_ASA.has(c.m), dourada = c.pecas.includes('p_slick') && !preparado(c) && vista !== 'tras' && c.m !== 'c2' && c.m !== 'via', sobe = asa ? 9 : 0; if (!asa && !dourada) return img; const dx = asa ? 4 : 0;
+    const asa = c.pecas.some(k => k === 'p_aerofolio' || TUNING[k]?.slot === 'asa') && !JA_TEM_ASA.has(c.m), dourada = c.pecas.includes('p_slick') && !preparado(c) && vista !== 'tras' && c.m !== 'c2' && c.m !== 'via', sobe = asa ? 9 : 0; if (!asa && !dourada) return img; const dx = asa ? 4 : 0;
     return Surface.bake(img.w + dx, img.h + sobe, s => {
       s.sprite(img, dx, sobe);
       if (dourada) for (const r0 of rodas(c.m, img, vista)) { const [rx, ry] = r0.slice(2), [cx, cy] = vista === 'foto' ? centra(img, r0) : r0; for (let y = -ry | 0; y <= ry; y++) for (let x = -rx - 1 | 0; x <= rx + 1; x++) if ((x / rx) ** 2 + (y / ry) ** 2 < .62) { const X = Math.round(cx) + x + dx, Y = Math.round(cy) + y + sobe, v = s.pget(X, Y); if (v === CLEAR || !H[v]) continue; const [, cs, l] = H[v]; if (cs < .3 && l > .2 && frio(v)) s.pset(X, Y, OURO[Math.min(4, Math.floor((l - .2) * 6) + 1)]); } }
