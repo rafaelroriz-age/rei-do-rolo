@@ -115,6 +115,8 @@ As corridas do Rei do Rolo têm um mundo 3D de verdade atrás dos pixels. `motor
 
 Cada carro sai em duas versões: a de perto, com vidro transparente, bancos, volante, faróis com lente e rodas que giram e esterçam, e uma leve para quem está longe (`esculpe(c, preparado, { longe: true })`). Quem dirige é um boneco de `rolo/gente3d.js`, que também monta o elenco a pé do Postinho (`ELENCO`).
 
+Os modelos são esculpidos num processo à parte (`rolo/forja.js`), para a corrida não engasgar quando aparece um carro novo; onde isso não é permitido, o jogo esculpe sozinho, um por quadro. A resolução do mundo desce e volta a subir conforme o aparelho.
+
 Para ver os carros sem jogar, abra `ferramentas/carros3d.html?m=h1,c4&ang=30` num servidor local.
 
 - Pista com `r.tema` sai em 3D; pista sem tema continua no falso 3D.

@@ -2,8 +2,9 @@
 // A física não muda: x vai de -1 a 1 na largura e z anda pela pista. Aqui isso vira curva, morro e distância de verdade.
 import { criaCel, Malha, cor3, VAZIO } from '../motor/cel.js';
 import { hash } from '../jogos/comum.js';
-import { esculpe, temModelo, PISTA } from './carros3d.js';
-import { esculpePessoa, motoristaDe } from './gente3d.js';
+import { temModelo, PISTA } from './carros3d.js';
+import { motoristaDe } from './gente3d.js';
+import { forja } from './forja.js';
 import { doCodigo } from './piloto.js';
 
 const K = 1 / 1000, LARG = PISTA / 1000, VISTA = 150, CURVA = .5, H = cor3;
@@ -49,21 +50,30 @@ PREDIOS.forEach(([c, t, col, and, h], i) => { M['predio' + i] = () => { const m 
 /** Cria o mundo, ou null onde não dá (sem WebGL2, nos testes). get: sprites da folha. */
 export function criaMundo(E, get, visual) {
   // celular costuma tomar a placa de volta ao trocar de app: quando devolve, o mundo é refeito do zero
-  const renasce = () => { const novo = criaCel(E.screen.canvas, renasce); if (!novo) return; cel.canvas.remove(); cel = novo; malhas.clear(); frota.clear(); leves.clear(); turma.clear(); vivos.clear(); mapa = new WeakMap(); };
+  const renasce = () => { const novo = criaCel(E.screen.canvas, renasce); if (!novo) return; cel.canvas.remove(); cel = novo; malhas.clear(); frota.clear(); leves.clear(); turma.clear(); pedidos.clear(); vivos.clear(); mapa = new WeakMap(); };
   let cel = criaCel(E.screen.canvas, renasce); if (!cel) return null; const pal = E.screen.palette, malhas = new Map(), pega = k => { let m = malhas.get(k); if (!m) malhas.set(k, m = cel.sobe(M[k]())); return m; };
   // quem é cada sprite que as pistas usam
   const nomes = new Map([['feno', 'feno'], ['pneus_muro', 'pneus'], ['concreto', 'concreto'], ['semaforo', 'semaforo'], ['faixa', 'portico'], ['cone', 'cone'], ['barreira', 'barreira'], ['pedras', 'pedra'], ['moeda', 'moeda'], ['oleo', 'oleo']].map(([a, b]) => [get(a), b])), placas = new Set(['curva', 'setas', 'pare'].map(get)), REF = { feno: 900, pneus: 900, concreto: 900, semaforo: 1000, portico: 7000, cone: 260, barreira: 620, pedra: 600, moeda: 230, oleo: 700, arvore: 1700, pinheiro: 1500, cerejeira: 1500, poste: 900, lampiao: 620, grade: 760 };
-  let escala = 2, tempos = [], antes = 0, usado = false, quadros = 0; const luzes = new Float32Array(32);
+  let escala = 2, teto = 2, tempos = [], antes = 0, usado = false, quadros = 0; const luzes = new Float32Array(32);
   /* ---- frota: um modelo por carro diferente, feito quando ele aparece e guardado. Cada carro tem a versão de perto e a leve, de longe ---- */
-  const frota = new Map(), leves = new Map(), turma = new Map(), passo = new WeakMap(), acha = (mp, k) => { const q = mp.get(k); if (q) { mp.delete(k); mp.set(k, q); } return q; }, guarda = (mp, k, q, max) => { mp.set(k, q); if (mp.size > max) { const [v, velho] = mp.entries().next().value; cel.solta(velho.m); mp.delete(v); } return q; };
-  /** orc: quantos modelos dá para esculpir neste quadro, para ninguém travar a corrida. */
+  const frota = new Map(), leves = new Map(), turma = new Map(), passo = new WeakMap(), acha = (mp, k) => { const q = mp.get(k); if (q) { mp.delete(k); mp.set(k, q); } return q; }, guarda = (mp, k, q, max) => { const v = mp.get(k); if (v) cel.solta(v.m); mp.set(k, q); if (mp.size > max) { const [v, velho] = mp.entries().next().value; cel.solta(velho.m); mp.delete(v); } return q; };
+  /* A forja roda num processo à parte. Onde isso não é permitido, ou se ela não responder, tudo é esculpido aqui mesmo, um por quadro. */
+  let ajudante = null, pedidos = new Map(), serie = 0, desde = 0; const fecha = () => { ajudante?.terminate(); ajudante = null; pedidos.clear(); };
+  try { ajudante = new Worker(new URL('./forja.js', import.meta.url), { type: 'module' }); ajudante.onerror = e => { e.preventDefault?.(); fecha(); }; ajudante.onmessage = ({ data: { id, info, pacote } }) => { const p = [...pedidos.values()].find(q => q.id === id); desde = performance.now(); if (!p) return; pedidos.delete(p.chave); if (cel.vivo) guarda(p.mp, p.k, { ...info, m: Object.assign(cel.sobe(pacote), p.extra), leve: p.p.longe }, p.max); }; } catch { ajudante = null; }
+  /** Pede um modelo. Devolve já pronto se der para fazer agora (orc), ou null se ele ainda vai chegar. */
+  const encomenda = (mp, k, p, max, orc, extra = {}) => {
+    if (ajudante && pedidos.size && performance.now() - desde > 5000) fecha();
+    if (ajudante && !orc.eu) { const chave = (mp === leves ? 'l' : mp === frota ? 'f' : 't') + k; if (!pedidos.has(chave) && pedidos.size < 6) { if (!pedidos.size) desde = performance.now(); pedidos.set(chave, { id: ++serie, chave, mp, k, max, p, extra }); ajudante.postMessage({ id: serie, p }); } return null; }
+    if (orc.n < 1) return null; orc.n--; const { info, pacote } = forja(p); return guarda(mp, k, { ...info, m: Object.assign(cel.sobe(pacote), extra), leve: p.longe }, max); };
+  const so = c => ({ m: c.m, cor: c.cor || null, pecas: [...c.pecas], uso: c.uso ? { f: c.uso.f, l: c.uso.l, t: c.uso.t } : null }), pedeCarro = (c, k, longe, orc) => encomenda(longe ? leves : frota, k, { c: so(c), preparado: !!visual.preparado(c), longe }, longe ? 90 : 44, orc);
+  /** orc: quantos modelos dá para esculpir neste quadro quando não há ajudante. orc.eu: é o seu carro, não pode esperar. */
   const carro3d = (c, orc, longe) => {
-    if (!temModelo(c.m)) return null; const k = visual.chave(c), q = acha(longe ? leves : frota, k); if (q) return q; if (orc.n < 1) return (longe ? frota : leves).get(k) || null; orc.n--;
-    const outro = !longe && !orc.eu && !leves.has(k), { malha, ...m } = esculpe(c, visual.preparado(c), { longe: longe || outro }); return guarda(longe || outro ? leves : frota, k, { ...m, m: cel.sobe(malha), leve: longe || outro }, longe || outro ? 90 : 44); };
-  /** Quem dirige: o código de um piloto, ou alguém do elenco escolhido pelo carro. */
-  const motorista = (q, orc) => { let v = acha(turma, q); if (v) return v.m; if (orc.n < 1 && !orc.eu) return null; orc.n--; const p = doCodigo(q); return guarda(turma, q, { m: Object.assign(cel.sobe(esculpePessoa(p || q, { sentado: true })), { semSombra: true }) }, 16).m; }, quem = new WeakMap(), sorteia = c => { let v = quem.get(c); if (!v) { let h = 7; for (const q of c.m + (c.cor || '') + quantos++) h = h * 31 + q.charCodeAt(0) | 0; quem.set(c, v = motoristaDe(Math.abs(h))); } return v; }; let quantos = 0;
+    if (!temModelo(c.m)) return null; const k = visual.chave(c), q = acha(longe ? leves : frota, k); if (q) return q; const outro = (longe ? frota : leves).get(k); if (longe && outro) return outro;
+    if (longe || outro || orc.eu) return pedeCarro(c, k, longe, orc) || outro || null; const r = pedeCarro(c, k, true, orc); return r || null; };
+  /** Quem dirige, ou está a pé: o código de um piloto, ou alguém do elenco. */
+  const pessoa = (q, sentado, orc) => { const k = (sentado ? 's' : 'p') + q, v = acha(turma, k); return (v || encomenda(turma, k, { quem: doCodigo(q) || q, sentado }, 40, orc, { semSombra: sentado }))?.m; }, quem = new WeakMap(), sorteia = c => { let v = quem.get(c); if (!v) { let h = 7; for (const q of c.m + (c.cor || '') + quantos++) h = h * 31 + q.charCodeAt(0) | 0; quem.set(c, v = motoristaDe(Math.abs(h))); } return v; }; let quantos = 0;
   /** Põe o motorista no banco. a: direção do carro, d: inclinação da pista. */
-  const senta = (grupos, v, q, orc, x, y, z, a, e, d, t) => { if (!q || v.leve) return; const m = motorista(q, orc); if (!m) return; const [bx, by, bz] = v.banco, c = Math.cos(a), s = Math.sin(a); let l = grupos.get(m); if (!l) grupos.set(m, l = []); l.push(x + (bx * c + bz * s) * e, y + by * e + bz * d * e, z + (bz * c - bx * s) * e, a, e, e, e, d, t, 0, 0, .61); };
+  const senta = (grupos, v, q, orc, x, y, z, a, e, d, t) => { if (!q || v.leve) return; const m = pessoa(q, true, orc); if (!m) return; const [bx, by, bz] = v.banco, c = Math.cos(a), s = Math.sin(a); let l = grupos.get(m); if (!l) grupos.set(m, l = []); l.push(x + (bx * c + bz * s) * e, y + by * e + bz * d * e, z + (bz * c - bx * s) * e, a, e, e, e, d, t, 0, 0, .61); };
   let mapa = new WeakMap();
   /** Traça a pista no espaço uma vez: direção, posição e altura de cada faixa, e o terreno em volta. */
   const traca = r => {
@@ -91,8 +101,9 @@ export function criaMundo(E, get, visual) {
   const vivos = new Set(), limpa = atual => { for (const w of vivos) { const q = w.deref(); if (q !== atual) { if (q?.m) { cel.solta(q.m); q.m = null; } vivos.delete(w); } } };
   const em = (q, z, u, h = 0) => { const f = Math.max(0, Math.min(q.n - 1.001, z / (q.S / K))), i = Math.floor(f), t = f - i, a = q.a[i] + (q.a[i + 1] - q.a[i]) * t, x = q.X[i] + (q.X[i + 1] - q.X[i]) * t, zz = q.Z[i] + (q.Z[i + 1] - q.Z[i]) * t, y = q.Y[i] + (q.Y[i + 1] - q.Y[i]) * t; return { x: x + Math.cos(a) * u * LARG, y: y + h + q.relevo(f, u), z: zz - Math.sin(a) * u * LARG, a, i, d: (q.Y[i + 1] - q.Y[i]) / q.S }; };
 
-  /** Quadros demorando? A resolução do mundo cai sozinha. */
-  const ritmo = () => { const agora = performance.now(), dt = agora - antes; antes = agora; if (dt > 4 && dt < 120) tempos.push(dt); if (tempos.length >= 100) { const m = tempos.sort((a, b) => a - b)[60]; tempos = []; if (m > 21 && escala > 1) escala = Math.max(1, escala * .78); } };
+  /** Quadros demorando? A resolução do mundo cai sozinha. Com folga por um bom tempo, volta a subir; se não aguentar, demora mais para tentar de novo. */
+  let folga = 0, espera = 4; const ritmo = () => { const agora = performance.now(), dt = agora - antes; antes = agora; if (dt > 4 && dt < 120) tempos.push(dt); if (tempos.length < 100) return; const m = tempos.sort((a, b) => a - b)[60]; tempos = [];
+    if (m > 21) { if (escala > 1) { escala = Math.max(1, escala * .78); if (folga < 0) espera = Math.min(40, espera * 2); } folga = 0; } else if (m < 17.6 && escala < teto && ++folga >= espera) { escala = Math.min(teto, escala * 1.18); folga = -1; } };
   const nitidez = h => Math.min(E.screen.canvas.clientHeight * (globalThis.devicePixelRatio || 1) / h || 2, escala);
   /** Chamado por Road.draw quando a pista tem tema. r.quadro3d: { base, jogador: { carro, giro, dy } }. */
   const estrada = (r, s, cam, things) => {
@@ -128,8 +139,8 @@ export function criaMundo(E, get, visual) {
       const a = j.a + eu.giro, c = Math.cos(a), sn = Math.sin(a), cd = Math.cos(dir), sd = Math.sin(dir), na = (lx, lz, ly) => { const dx = j.x + lx * c + lz * sn - C[0], dz = j.z + lz * c - lx * sn - C[2], k = foco / Math.max(.3, dx * sd + dz * cd); return [w / 2 + (dx * cd - dz * sd) * k, hz - (j.y + ly + lz * j.d - C[1]) * k]; }; m3.rodas = [-1, 1].map(q => na(q * v.larg * .4, -v.comp * .33, .02)); m3.escape = [-1, 1].map(q => na(q * v.larg * .26, -v.comp * .5, .1)); m3.topo = na(0, 0, v.alto)[1]; } } for (let i = i0; i <= i1; i++) { for (const p of r.segs[i].props) objeto(p, i * r.seg, false); for (const e of q.porI.get(i) || []) { const o = em(q, i * r.seg, e.u); poe(e.k, o.x, o.y, o.z, o.a, e.e, o.d, i); } }
     for (const p of things) if (p.z < (i1 - 1) * r.seg && !p.dead) objeto(p, p.z, true);
     for (const [o, w, c, a] of manchas) poe('mancha', o.x, o.y, o.z, a, 1, o.d * Math.cos(a - o.a), 0, w, c);
-    // sobrou folga? adianta o modelo de perto de quem ainda vai aparecer
-    if (orc.n > 0) for (const p of things) if (p.carro && !p.dead && p.z > pz && temModelo(p.carro.m) && !frota.has(visual.chave(p.carro))) { carro3d(p.carro, orc, false); break; }
+    // adianta o modelo de perto de quem ainda vai aparecer
+    if (orc.n > 0) for (const p of things) if (p.carro && !p.dead && p.z > pz && temModelo(p.carro.m)) { const k = visual.chave(p.carro); if (!frota.has(k)) { pedeCarro(p.carro, k, false, orc); if (!ajudante || pedidos.size > 2) break; } }
     const rumo = j.a + (eu?.giro || 0); luzes.fill(0); if (T.noite) focos.map(f => [f, Math.hypot(f[0] - j.x, f[2] - j.z) - ((f[0] - j.x) * Math.sin(dir) + (f[2] - j.z) * Math.cos(dir)) * .4]).sort((a, b) => a[1] - b[1]).slice(0, 8).forEach(([f], i) => luzes.set(f, i * 4));
     const n = q.POR;
     const ok = cel.quadro({ w, h, escala: nitidez(h), cam: { pos: C, yaw: dir, foco, hz }, tema: T, fixas: [{ m: q.m, de: i0 * n, n: (i1 - i0) * n }], grupos, chapas, luzes, jogador: { pos: [j.x + Math.sin(rumo) * .42, j.y, j.z + Math.cos(rumo) * .42], dir: [Math.sin(rumo), 0, Math.cos(rumo)] }, tempo: E.frame, pal, fade: s.fade }); return ok;
@@ -139,18 +150,19 @@ export function criaMundo(E, get, visual) {
    * Câmera solta, para a cidade. cam: { x, y, z, yaw, foco, hz }. fixas: modelos sem sombra. inteiros: modelos com sombra, uma cópia no lugar de origem.
    * objetos: [[modelo, x, y, z, ângulo, escala]]. carros: [{ c, x, z, a, y, tom, e }]. figuras: [{ img, x, y, z, w, h, preso }]. Devolve na(x, y, z) → [x, y, distância] na tela, ou null.
    */
-  const variantes = new Map(), livre = (s, { cam, tema, alcance, longe = 90, perto = .15, claro = 0, sil = 1, fixas = [], inteiros = [], objetos = [], carros = [], figuras = [], focos = [], farol, sombra = true, corta = 0 }) => {
+  const variantes = new Map(), livre = (s, { cam, tema, alcance, longe = 90, perto = .15, claro = 0, sil = 1, fixas = [], inteiros = [], objetos = [], carros = [], figuras = [], focos = [], pessoas = [], farol, sombra = true, corta = 0 }) => {
     if (!cel.vivo) return null; usado = true; quadros++; ritmo(); const kt = tema + alcance + sombra; let T = variantes.get(kt); if (!T) variantes.set(kt, T = { ...TEMAS[tema], alcance, vias: 2, ...(sombra ? {} : { sombra: null }) }); const w = s.w, h = s.h, cd = Math.cos(cam.yaw), sd = Math.sin(cam.yaw);
     const na = (x, y, z) => { const dx = x - cam.x, dz = z - cam.z, zz = dx * sd + dz * cd, k = cam.foco / Math.max(.01, zz); return [w / 2 + (dx * cd - dz * sd) * k, cam.hz - (y - cam.y) * k, zz]; };
     const grupos = new Map(), bota = (m, x, y, z, a, e, t = 1, id = 0, ex = e, ez = e, rod = 0, est = 0) => { let l = grupos.get(m); if (!l) grupos.set(m, l = []); l.push(x, y, z, a, ex, e, ez, 0, t, rod, est, id); }; for (const k of inteiros) bota(pega(k), 0, 0, 0, 0, 1);
     const vis = (x, z, r) => { const dx = x - cam.x, dz = z - cam.z, zz = dx * sd + dz * cd; return zz > -r && zz < alcance[1] + r && Math.abs(dx * cd - dz * sd) < (w / 2 / cam.foco) * Math.max(zz, 0) + r; };
-    for (const [k, x, y, z, a, e] of objetos) if (vis(x, z, 2)) bota(pega(k), x, y, z, a, e, 1, (x * 7.3 + z * 3.1) % 1); const orc = { n: 1 }; for (const q of carros) { if (!vis(q.x, q.z, 2)) continue; const e = q.e || 1, px = 1.3 * e * cam.foco / Math.max(.3, Math.hypot(q.x - cam.x, q.z - cam.z, cam.y)), eu = q.eu && px > 20; orc.eu = eu; if (eu) orc.n = 2; const v = carro3d(q.c, orc, px < 44 && !eu); if (!v) continue; q.alto = v.alto; q.larg = v.larg; q.comp = v.comp; const tm = T.noite ? q.tom || 1.5 : 1; bota(v.m, q.x, q.y || 0, q.z, q.a, e, tm, grupos.get(v.m)?.length * .37 % 1 || 0, e, e, (q.rod ?? q.x * Math.sin(q.a) + q.z * Math.cos(q.a)) / v.raio % 6.2832, q.est || 0); if (q.quem) senta(grupos, v, q.quem === true ? sorteia(q.c) : q.quem, orc, q.x, q.y || 0, q.z, q.a, e, 0, tm); orc.eu = 0; bota(pega('mancha'), q.x, .004, q.z, q.a, 1, 1, 0, v.larg * 1.2 * e, v.comp * .95 * e); }
+    for (const [k, x, y, z, a, e] of objetos) if (vis(x, z, 2)) bota(pega(k), x, y, z, a, e, 1, (x * 7.3 + z * 3.1) % 1); const orc = { n: 1 }; for (const q of carros) { if (!vis(q.x, q.z, 2)) continue; const e = q.e || 1, px = 1.3 * e * cam.foco / Math.max(.3, Math.hypot(q.x - cam.x, q.z - cam.z, cam.y)), eu = q.eu && px > 20; orc.eu = eu; if (eu) orc.n = 2; const v = carro3d(q.c, orc, px < 44 && !eu); if (!v) continue; q.alto = v.alto; q.larg = v.larg; q.comp = v.comp; const tm = T.noite ? q.tom || 1.5 : 1; bota(v.m, q.x, q.y || 0, q.z, q.a, e, tm, grupos.get(v.m)?.length * .37 % 1 || 0, e, e, (q.rod ?? q.x * Math.sin(q.a) + q.z * Math.cos(q.a)) / v.raio % 6.2832, q.est || 0); if (q.quem) senta(grupos, v, q.quem === true ? sorteia(q.c) : q.quem, orc, q.x, q.y || 0, q.z, q.a, e, 0, tm); orc.eu = 0; bota(pega('mancha'), q.x, (q.y || 0) + .004, q.z, q.a, 1, 1, 0, v.larg * 1.2 * e, v.comp * .95 * e); }
+    for (const [k, x, y, z, a, e] of pessoas) if (vis(x, z, 1)) { const q = pessoa(k, false, orc); if (q) bota(q, x, y, z, a, e, T.noite ? 1.4 : 1, (x * 7.3 + z * 3.1) % 1); }
     s.px.fill(VAZIO); luzes.fill(0); if (T.noite) focos.map(f => [f, Math.hypot(f[0] - (farol?.x ?? cam.x), f[2] - (farol?.z ?? cam.z))]).sort((a, b) => a[1] - b[1]).slice(0, 8).forEach(([f], i) => luzes.set(f, i * 4)); const fa = farol?.a || 0;
-    cel.quadro({ w, h, escala: nitidez(h), cam: { pos: [cam.x, cam.y, cam.z], yaw: cam.yaw, foco: cam.foco, hz: cam.hz }, tema: T, fixas: fixas.map(k => ({ m: pega(k) })), grupos, chapas: figuras.map(f => ({ img: f.img, x: f.x, y: f.y, z: f.z, w: f.w, h: f.h, giro: f.giro || 0, vira: !!f.preso, flipX: f.flipX, proprio: f.brilha ? .5 : 0 })), luzes, jogador: farol ? { pos: [farol.x + Math.sin(fa) * .42, 0, farol.z + Math.cos(fa) * .42], dir: [Math.sin(fa), 0, Math.cos(fa)] } : { pos: [0, 0, -9e3], dir: [0, 0, -1] }, tempo: E.frame, pal, fade: s.fade, perto, longe, claro, sil, corta }); return na;
+    cel.quadro({ w, h, escala: nitidez(h), cam: { pos: [cam.x, cam.y, cam.z], yaw: cam.yaw, foco: cam.foco, hz: cam.hz }, tema: T, fixas: fixas.map(k => ({ m: pega(k) })), grupos, chapas: figuras.map(f => ({ img: f.img, x: f.x, y: f.y, z: f.z, w: f.w, h: f.h, giro: f.giro || 0, vira: !!f.preso, flipX: f.preso && (cam.x - f.x) * Math.sin(f.giro || 0) + (cam.z - f.z) * Math.cos(f.giro || 0) > 0 ? !f.flipX : f.flipX, proprio: f.brilha ? .5 : 0 })), luzes, jogador: farol ? { pos: [farol.x + Math.sin(fa) * .42, 0, farol.z + Math.cos(fa) * .42], dir: [Math.sin(fa), 0, Math.cos(fa)] } : { pos: [0, 0, -9e3], dir: [0, 0, -1] }, tempo: E.frame, pal, fade: s.fade, perto, longe, claro, sil, corta, plano: true }); return na;
   };
   /** Registra um modelo novo pelo nome. */
-  const modela = (k, f) => { M[k] ??= f; };
-  const m3 = { estrada, livre, modela, rodas: null, escape: null, topo: 0, get cel() { return cel; }, get escala() { return escala; }, set escala(v) { escala = v; tempos = []; }, ligado: true,
+  const modela = (k, f) => { M[k] ??= f; if (k.startsWith('pil:')) { provas.push(k); while (provas.length > 6) { const v = provas.shift(); if (provas.includes(v)) continue; if (malhas.has(v)) { cel.solta(malhas.get(v)); malhas.delete(v); } delete M[v]; } } }, provas = [];
+  const m3 = { estrada, livre, modela, rodas: null, escape: null, topo: 0, get cel() { return cel; }, get escala() { return escala; }, set escala(v) { escala = teto = v; tempos = []; folga = 0; }, ligado: true,
     /** Fim do quadro: some com o mundo se nenhuma pista foi desenhada. */
     fecha() { if (!usado) cel.esconde(); usado = false; } }; return m3;
 }

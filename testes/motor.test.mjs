@@ -437,6 +437,19 @@ test('Postinho: rachas e disputas começam, terminam, pagam uma vez por dia, e o
     E.enter(d.daRua(null)); const r = E.scene; Object.assign(r.p, { x: L.garagem.porta[0], z: L.garagem.porta[1], v: 0 }); passa(E, 1); assert.match(r.perto.t, /Garagem/); E.input.press('a', true); passa(E, 1); E.input.press('a', false); passa(E, 40); assert.equal(E.scene.tipo, 'garagem'); toque(E, d, z => z.y === 406 && z.x === 6); assert.equal(E.scene.tipo, 'postinho'); assert.ok(Math.hypot(E.scene.p.x - L.garagem.porta[0], E.scene.p.z - L.garagem.porta[1]) < 1); for (let i = 0; i < 600; i++) { E.input.press('up', true); E.input.press('left', i % 200 > 120); E.tick(); if (i % 60 === 0) E.render(); assert.equal(B.parede(E.scene.p.x, E.scene.p.z, .1), null); } E.input.release(); }
   Math.random = sorte; assert.ok(ganhou >= 4, 'vitórias ' + ganhou);
 });
+test('Postinho: o motorista fica no volante até parar de verdade, desce ao lado do carro, e a turma sai da frente', async () => {
+  const B = await import('../rolo/bairro.js'), { E, d } = naCidade(); let q = null; const livre = E.screen.mundo.livre; E.screen.mundo.livre = (s, o) => { q = o; return livre(s, o); }; E.enter(d.daRua(null)); const c = E.scene, ve = n => { for (let i = 0; i < n; i++) { E.tick(); E.render(); } return [q.carros.find(k => k.eu).quem, q.pessoas.filter(k => /^\d/.test(k[0]))]; };
+  let [dentro, fora] = ve(200); assert.equal(dentro, null); assert.equal(fora.length, 1); const r = Math.hypot(fora[0][1] - c.p.x, fora[0][3] - c.p.z); assert.ok(r > .55 && r < .8, 'longe do carro: ' + r); assert.equal(B.parede(fora[0][1], fora[0][3], .1), null);
+  for (const v of [.006, .02, .05, .079, .15]) { c.p.v = v; [dentro, fora] = ve(1); assert.ok(dentro, 'sem motorista a ' + Math.round(v * 1050) + ' km/h'); assert.equal(fora.length, 0); }
+  c.p.v = 0; E.input.press('up', true); [dentro] = ve(3); E.input.press('up', false); assert.ok(dentro, 'acelerou sem ninguém no volante');
+  // passa com o carro por cima de cada pessoa da turma: ninguém fica dentro dele
+  const turma = q.pessoas.filter(k => !/^\d/.test(k[0])).map(k => [k[1], k[3]]); assert.ok(turma.length >= 8); for (const [x, z] of turma) { Object.assign(c.p, { x: x + .1, z: z - .2, v: .03, l: 0 }); ve(12); for (const k of q.pessoas) if (!/^\d/.test(k[0])) { const dx = k[1] - c.p.x, dz = k[3] - c.p.z, f = dx * Math.sin(c.p.a) + dz * Math.cos(c.p.a), l = dx * Math.cos(c.p.a) - dz * Math.sin(c.p.a); assert.ok(Math.abs(f) > .5 || Math.abs(l) > .28, `${k[0]} dentro do carro`); } }
+});
+test('Forja: o pacote que sai do processo à parte é igual ao feito na hora, para carro e para gente', async () => {
+  const { forja } = await import('../rolo/forja.js'), { esculpe } = await import('../rolo/carros3d.js'); const a = forja({ c: { m: 'c4', cor: 'azul', pecas: [], uso: null }, preparado: false, longe: false }), n = esculpe({ m: 'c4', cor: 'azul', pecas: [] }).malha.v.length / 12;
+  assert.equal(a.pacote.n, n); assert.ok(a.pacote.cheio < n && a.pacote.rico && a.pacote.b.byteLength === n * 28); assert.ok(a.info.raio > 0 && a.info.banco.length === 3); assert.doesNotThrow(() => structuredClone(a)); assert.ok(forja({ quem: 'mul_exec', sentado: true }).pacote.n > 1000);
+  const { MODELOS } = Ro; for (const m of Object.keys(MODELOS)) { if (m === 's4' || m === 'con') continue; /* conversíveis: a cabeça passa do para-brisa */ const q = esculpe({ m, pecas: [] }); assert.ok(q.banco[1] < q.alto && q.banco[1] > q.alto * .5, m); }
+});
 const Tr = await import('../rolo/troca.js'), Ba = await import('../rolo/banca.js');
 /** Três aparelhos na mesma sala, cada um com o seu jogo salvo: 12 mil, garagem e carro. */
 const turmaOnline = async (n = 3, ajeita = () => {}) => {
