@@ -27,7 +27,7 @@ export function mapa(k, x) {
   const cena = {
     tipo: 'cidade', init() { E.screen.palette.reset(); E.sound.play(x.musica); }, resize() {}, get indo() { return !!indo; },
     update() {
-      t++; tr.passo(); ui.place = z => z; if (indo) { const l = LUGARES[indo.id]; px += (l.x - px) * .16; pz += (l.z - pz) * .16; if (++indo.t > 20) { const f = indo.f; indo = null; vai(f()); } return; }
+      t++; tr.passo(); ui.place = z => z; if (x.sala?.()) return; if (indo) { const l = LUGARES[indo.id]; px += (l.x - px) * .16; pz += (l.z - pz) * .16; if (++indo.t > 20) { const f = indo.f; indo = null; vai(f()); } return; }
       const p = [...E.input.points.entries()][0]; if (!p) dedo = null; else if (!dedo || dedo.id !== p[0]) dedo = { id: p[0], x: p[1].x, y: p[1].y, arrasta: !ui.zones.some(z => p[1].x >= z.x && p[1].y >= z.y && p[1].x < z.x + z.w && p[1].y < z.y + z.h) }; else if (dedo.arrasta) { const { q } = lente(); px = clamp(px - (p[1].x - dedo.x) / q, -34, 34); pz = clamp(pz + (p[1].y - dedo.y) / q / (larga() ? .62 : .74), -30, 30); dedo.x = p[1].x; dedo.y = p[1].y; } ui.update();
     },
     draw(s) {
@@ -38,7 +38,7 @@ export function mapa(k, x) {
       // topo
       if (ajuda) { s.rect(0, 0, w, 24, 13); s.rect(0, 24, w, 1, 10); ui.text(ajuda.texto, 5, 3, w - 70, 0, { lead: 10 }); s.text(x.dinheiro(), w - 5, 8, 9, { align: 'right' }); } else { s.rect(0, 0, w, 24, 1); s.rect(0, 24, w, 1, 3); s.text(x.dinheiro(), 6, 8, x.devendo() ? 11 : 13); s.text(`Dia ${x.dia()} ${HORAS[hora]}`, larga() ? w / 2 : 176, 8, 6, { align: 'center' }); if (x.sono()) s.text('Zz', 104, 8, E.frame >> 4 & 1 ? 13 : 14); s.text('♥' + x.rep(), w - 6, 8, x.rep() < 30 ? 11 : 22, { align: 'right' }); }
       const f = !ajuda && x.faixa(); if (f) { s.rect(0, 25, w, 13, f.fundo); s.text(f.t, w / 2, 28, f.cor, { align: 'center' }); } const av = !ajuda && x.aviso(); if (av) { s.rect(0, f ? 38 : 25, w, 13, av.fundo); s.text(av.t, w / 2, f ? 41 : 28, 7, { align: 'center' }); if (av.f) ui.zone(0, f ? 38 : 25, w, 13, () => vai(av.f())); }
-      const b = x.barra(), y = h - 35, W = Math.min(110, (w - 8 - (b.length - 1) * 4) / b.length), x0 = (w - W * b.length - (b.length - 1) * 4) / 2; b.forEach((q, i) => ui.button(Math.round(x0 + i * (W + 4)), y, Math.floor(W), 31, q.t, q.f, { cor: q.cor || CINZA, off: q.off, nome: q.nome || q.t })); if (recado && --recado.d > 0) s.text(recado.t, w / 2, y - 11, 11, { align: 'center', outline: 0 }); else if (t < 260 && !ajuda) s.text(larga() || E.input.touched ? 'Toque num lugar. Arraste para olhar' : 'Escolha um lugar', w / 2, y - 11, 14, { align: 'center', outline: 0 });
+      const b = x.barra(), y = h - 35, W = Math.min(110, (w - 8 - (b.length - 1) * 4) / b.length), x0 = (w - W * b.length - (b.length - 1) * 4) / 2; b.forEach((q, i) => ui.button(Math.round(x0 + i * (W + 4)), y, Math.floor(W), 31, q.t, q.f, { cor: q.cor || CINZA, off: q.off, nome: q.nome || q.t })); x.faixaSala?.(s); if (recado && --recado.d > 0) s.text(recado.t, w / 2, y - 11, 11, { align: 'center', outline: 0 }); else if (t < 260 && !ajuda) s.text(larga() || E.input.touched ? 'Toque num lugar. Arraste para olhar' : 'Escolha um lugar', w / 2, y - 11, 14, { align: 'center', outline: 0 });
     },
   }; return cena;
 }

@@ -26,7 +26,7 @@ function pista(rng, L, get) {
 }
 
 export function touge(E, { carro, nivel = 0, semente, get, ui, op = {}, visual, rival, prova, turma, fim }) {
-  const outs = turma?.outros.map(o => ({ o, c: { ...carro, cor: o.cor }, z: 0, x: 0, g: 0 }));
+  const outs = turma?.outros.map(o => ({ o, c: (o.carro || { ...carro, cor: o.cor }), z: 0, x: 0, g: 0 }));
   const rng = new Rng(semente), L = { ...TOUGE[nivel], ...(prova || {}), ...(rival ? { pot: rival.pot } : {}) }, r = pista(rng, L, get), seg = r.seg, f = ficha(carro), chegada = (r.segs.length - 80) * seg, VMAX = (138 + f.pot * 8.2) * (1 - f.rel * .02), fx = new Particles(), luz = 21 * seg;
   const perto2 = Object.keys(MODELOS).sort((a, b) => Math.abs(MODELOS[a].pot - L.pot) - Math.abs(MODELOS[b].pot - L.pot)), rc = { m: rng.pick(perto2.slice(0, 4).filter(m => m !== carro.m)), pecas: [], cor: rng.pick([null, ...CORES]), ...(rival?.carro || {}) }, riv = { x: .45, z: luz + 150, v: 0, g: 0, max: (138 + L.pot * 8.2) * (op.facil ? .93 : 1.01) * (op.rival || 1), fim: 0 };
   const p = { x: -.45, z: luz, v: 0, g: 0, nos: f.nos, gas: 0, turbo: 0, carga: 0, giro: 0, treme: 0, roda: 0, reto: 0 }; let t = -190, tempo = 0, acabou = 0, aviso = '', avisoT = 0, estilo = 0, batidas = 0, seq = 0, ganhou = false;

@@ -153,7 +153,7 @@ As cores vão de 0 a 31 (`motor/paleta.js`). Os índices 32 a 63 ficam livres pa
 
 **Copas** (`rolo/copas.js`): sete copas de três etapas, com regra de entrada e pontos. **Swap e acerto** (`rolo/swap.js`): motor, câmbio, tração e regulagem. **História** (`rolo/historia.js`): cenas e escolhas em `CENAS`. **Dificuldade**: `dificuldade()` em `regras.js`, conforme o imposto. **Com os amigos**: [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
 
-**Multiplayer** (`rolo/turma.js`, `sala.js`, `rede.js`, `festa.js`, `amigos.js`): 12 provas e quatro copas, em sala online de até 6, no mesmo aparelho ou por código. Como funciona e os limites: `docs/MULTIPLAYER.md`.
+**Multiplayer** (`rolo/turma.js`, `sala.js`, `rede.js`, `festa.js`, `amigos.js`): 12 provas e quatro copas, em sala online de até 6, no mesmo aparelho ou por código. Na sala, cada um leva o próprio jogo salvo para o Postinho: disputas de rua e de pista valendo dinheiro (`banca.js`), e rolo de carro e dinheiro entre dois (`troca.js`, `role.js`). Como funciona e os limites: `docs/MULTIPLAYER.md`.
 
 **Nome Sujo, o modo roguelike** (`rolo/rogue.js` regras, `rolo/cartas.js` cartas, `rolo/sujeira.js` telas). Nove cobranças, uma a cada 3 dias; depois de cada uma, uma carta e a semana seguinte. Tudo que muda conta passa por `fx(g, chave)`, que vale 1 fora do modo. O que fica entre partidas (moral, personagens, zica, álbum) está em `rolo-legado`.
 

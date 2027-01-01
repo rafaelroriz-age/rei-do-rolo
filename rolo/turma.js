@@ -35,6 +35,15 @@ export const PROVAS = {
   l: { t: 'Leilão', d: 'Cinco carros e um envelope. O maior lance leva; ganha quem lucrar mais.', tipo: 'pontos', novo: 1, festa: 1, espera: 100 },
   r: { t: 'Tem resenha?', d: 'Cinco anúncios: limpo, com resenha ou golpe? Rápido vale mais.', tipo: 'pontos', novo: 1, festa: 1 },
 };
+/** Disputas de rua, dentro do Postinho: cada um com o seu carro. */
+export const RUAS = {
+  rua: { t: 'Racha', d: 'Oito quadras, seguindo os portais. Chega antes quem conhece a rua.', tipo: 'tempo' },
+  vol: { t: 'Volta', d: 'Uma volta no quarteirão grande, contra o relógio.', tipo: 'tempo' },
+  zer: { t: 'Zerinho', d: 'Quinze segundos no pátio. Mais voltas ganha.', tipo: 'pontos' },
+  mar: { t: 'Marmita', d: 'Todos levam para o mesmo endereço. Chega quente quem chega antes.', tipo: 'tempo' },
+  rad: { t: 'Radar', d: 'Quarenta segundos para passar num radar o mais rápido que der.', tipo: 'pontos' },
+};
+export const provaDe = m => Object.hasOwn(PROVAS, m) ? PROVAS[m] : Object.hasOwn(RUAS, m) ? RUAS[m] : undefined;
 export const MAX = 6, GANHO = [10, 7, 5, 3, 2, 1], CORES_SALA = ['vermelho', 'azul', 'amarelo', 'verde', 'branco', 'roxo'];
 export const TINTA = { vermelho: 11, azul: 26, amarelo: 13, verde: 22, branco: 7, roxo: 29 };
 export const COPAS_SALA = [['Copa Asfalto', ['a', 'c', 'v']], ['Copa Fumaça', ['b', 'd', 't']], ['Copa Resenha', ['r', 'l', 's']], ['Copa Sorteada', 5]];
@@ -43,14 +52,15 @@ const milhar = v => String(Math.abs(Math.round(v))).replace(/\B(?=(\d{3})+$)/g, 
 /** O resultado escrito do jeito de cada prova. */
 export function escreve(modo, r) {
   if (!r || r.fora || r.v === null || r.v === undefined) return modo === 'a' ? 'Queimou' : 'Não terminou';
+  if (modo === 'zer') return (r.v / 100).toFixed(1).replace('.', ',') + ' voltas'; if (modo === 'rad') return r.v + ' km/h';
   if (modo === 'f') return r.v >= 1000 ? 'Escapou ' + segundos(FUGIU - r.v) : `Preso aos ${r.v}%`;
-  if (modo === 'l') return (r.v < 0 ? '-' : '+') + 'R$ ' + milhar(r.v); return PROVAS[modo].tipo === 'tempo' ? segundos(r.v) : milhar(r.v) + ' pts';
+  if (modo === 'l') return (r.v < 0 ? '-' : '+') + 'R$ ' + milhar(r.v); return provaDe(modo).tipo === 'tempo' ? segundos(r.v) : milhar(r.v) + ' pts';
 }
 /** Na fuga, quem escapa vale 100000 menos os passos que levou; quem é pego vale a porcentagem do caminho. */
 export const FUGIU = 1e5;
 /** Põe em ordem. l: [{ id, v, fora }]. Empate divide a posição. Devolve [{ id, v, fora, pos, ganho }]. */
 export function classifica(modo, l) {
-  const s = PROVAS[modo].tipo === 'tempo' ? 1 : -1, fora = r => r.fora || !Number.isFinite(r.v), o = l.map(r => ({ id: r.id, v: fora(r) ? null : r.v, fora: fora(r) })).sort((a, b) => a.fora - b.fora || (a.fora ? 0 : (a.v - b.v) * s));
+  const s = provaDe(modo).tipo === 'tempo' ? 1 : -1, fora = r => r.fora || !Number.isFinite(r.v), o = l.map(r => ({ id: r.id, v: fora(r) ? null : r.v, fora: fora(r) })).sort((a, b) => a.fora - b.fora || (a.fora ? 0 : (a.v - b.v) * s));
   o.forEach((r, i) => { const a = o[i - 1]; r.pos = a && a.fora === r.fora && a.v === r.v ? a.pos : i + 1; r.ganho = r.fora ? 0 : GANHO[r.pos - 1] || 0; }); return o;
 }
 /** Tamanho do carro do amigo na estrada: do lado do seu, fica do tamanho do seu; longe, segue a perspectiva. */

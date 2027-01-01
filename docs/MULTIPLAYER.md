@@ -33,8 +33,23 @@ Quatro copas somam pontos entre provas (10, 7, 5, 3, 2, 1). O carro é o mesmo p
 6. No link do Claude o online não abre, porque a página de lá não deixa conectar fora. No GitHub Pages abre.
 
 ## O que falta
-Conta de jogador, troca de carros entre jogadores, sala com desconhecidos e moderação de nomes. Tudo isso pede servidor próprio.
+Conta de jogador, sala com desconhecidos e moderação de nomes. Tudo isso pede servidor próprio.
 
-## Postinho com a sala
+## Rolê no Postinho
+Antes de criar ou entrar na sala, a pessoa escolhe um jogo salvo (ou começa um novo, ou só visita). O carro em uso e o dinheiro desse jogo vão com ela. Quem está a pé recebe um carro emprestado. A hora da cidade é a do dono da sala. Cada um manda a própria posição dez vezes por segundo (`r`, canal solto). O modo Nome Sujo e o tutorial não apostam nem trocam.
 
-Quem está na sala pode ir para o Postinho a qualquer hora. Cada um manda a própria posição dez vezes por segundo pelo canal solto (`r`), e o dono repassa. O racha de rua usa quatro recados no canal firme (`rr`): chama, topa, larga (com a semente do caminho) e chega (com o tempo). Se o dono começar uma prova, todos saem do Postinho para ela.
+### Desafio com aposta (`banca.js`, `trataDesafio` em `sala.js`)
+- Qualquer um chama: cinco disputas de rua (`RUAS`: racha, volta, zerinho, marmita, radar) ou uma das 12 provas, cada um com o seu carro. Valor de 0 a R$ 20.000 na tela.
+- O convite aparece em qualquer tela calma (mapa, garagem, oficina, sala). A sala tem 15 segundos para topar; quem chamou pode largar antes.
+- O estado fica em `s.rua`, no aparelho do dono, e o resultado em `s.pagos` (os três últimos). Cada aparelho acerta o próprio jogo salvo olhando esse estado (`acerta`): o dinheiro sai quando a pessoa aparece na lista de quem topou e fica guardado em `g.mesa`.
+- Quem ganha leva tudo, empate divide, e se ninguém terminar cada um recebe o seu de volta.
+- Arregar antes da largada devolve. Se a sala cair, devolve. Quem fecha o jogo no meio perde a aposta.
+
+### Rolo entre dois (`troca.js`, `trataTroca` em `sala.js`)
+- Pare do lado de um amigo e use o botão amarelo. Cada um oferece até três carros e dinheiro. Mexeu na oferta, os dois precisam fechar de novo.
+- O aparelho do dono faz o papel de cartório: quando os dois fecham a mesma versão da oferta, manda o resultado para os dois ao mesmo tempo. Se alguém caiu nesse instante e voltar em até 60 segundos, recebe de novo.
+- O carro chega com uso, peças, swap e defeitos, inclusive os que ninguém descobriu. Não entram: carro do vô, no pátio, em inventário, com conta ou multa, ou inscrito em copa.
+- Todo carro recebido é refeito só com campos conhecidos (`limpaCarro`).
+
+### Limite conhecido
+O dinheiro e os carros moram no aparelho de cada um. Sem servidor, quem edita o próprio jogo salvo consegue inventar dinheiro. É um modo para jogar com amigos.
