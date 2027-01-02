@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Rei do Rolo</title>
+<meta name="claude:search" content="Jogo de simulação de compra e venda de carros em pixel art. O jogador negocia com vendedores por um aplicativo, foge de golpes, leva mecânico, disputa leilões, conserta e customiza na oficina, faz entregas e corre em arrancadas e circuitos em falso 3D. Também conhecido como simulador de revenda de carros, car flipper, jogo de corrida retrô.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#0b0a1a;color:#fff3c2;font:16px/1.4 system-ui,sans-serif;overflow:hidden;display:grid;place-items:center}
+#caixa{line-height:0;position:relative}
+#tela{image-rendering:pixelated;display:block;outline:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:#1d1a3a}
+#erro{position:absolute;inset:auto 8px 8px;background:#fff3c2;color:#3b1230;padding:12px;border-radius:8px;line-height:1.4;overflow-wrap:anywhere}#erro[hidden]{display:none}
+</style>
+</head>
+<body>
+<div id="caixa"><canvas id="tela" width="256" height="440" tabindex="0" aria-label="Rei do Rolo, jogo de compra e venda de carros. Toque nos botões da tela."></canvas><p id="erro" role="alert" hidden></p></div>
+<script type="module">
+import { Engine } from './v-91af301/motor/index.js';
+import rolo from './v-91af301/rolo/jogo.js';
+const tela = document.getElementById('tela'), erro = document.getElementById('erro');
+// Janela larga: jogo deitado (512×288). Estreita: em pé (256×440).
+const formato = () => innerWidth > innerHeight * 1.15 ? [512, 288] : [256, 440];
+const [w0, h0] = formato(), E = new Engine({ canvas: tela, width: w0, height: h0, onError: e => { console.error(e); erro.textContent = 'O jogo parou: ' + e.message + '. Recarregue a página.'; erro.hidden = false; } });
+const mede = () => { const [w, h] = formato(); E.resize(w, h); const dpr = devicePixelRatio || 1, max = Math.min(innerWidth / w, innerHeight / h), certo = Math.floor(max * dpr + .01) / dpr, z = certo > max * .9 ? certo : max; tela.style.width = w * z + 'px'; tela.style.height = h * z + 'px'; };
+mede(); addEventListener('resize', mede);
+E.input.attach(tela); tela.addEventListener('contextmenu', e => e.preventDefault());
+for (const ev of ['pointerup', 'touchend', 'keydown', 'click']) addEventListener(ev, () => E.sound.unlock(), { passive: true });
+E.load(rolo).start(); window.rolo = E;
+</script>
+</body>
+</html>
