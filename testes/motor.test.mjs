@@ -158,17 +158,17 @@ test('Rolo: impostos só existem para quem escolheu, vencem, prendem o carro e s
   g.imposto = true; while (g.dia % 14 !== 0) Ro.dorme(g, r); assert.ok(g.contas.some(k => k.t === 'IPVA' && k.v > 3000)); const v = g.contas[0].v; for (let i = 0; i < 8; i++) Ro.dorme(g, r); assert.ok(g.contas[0].atraso && g.contas[0].v > v); let n = 0; while (!Ro.blitz(g, c, r) && n++ < 50); assert.ok(c.preso && !Ro.anda(c)); assert.ok(Ro.resgata(g, c) && Ro.anda(c)); assert.equal(g.contas.filter(k => k.atraso).length, 0);
   Ro.registra(g, c); const antes = g.dinheiro; Ro.vende(g, c, 1e5); assert.equal(g.dinheiro, antes + 1e5 - 250); assert.equal(g.contas.length, 0); const velho = Ro.criaCarro(g, r, 'h1', {}); assert.equal(Ro.ipvaDe(velho), 0);
 });
-test('Rolo: a história vai do capítulo 1 ao final, com e sem imposto, nos dois finais', async () => {
-  const H = await import('../rolo/historia.js');
-  for (const [imposto, honra, o] of [[true, 80, {}], [false, 10, { w: 512, h: 288 }]]) {
+test('Rolo: a história vai do capítulo 1 ao final, com e sem imposto, nos três finais', async () => {
+  const H = await import('../rolo/historia.js'), { MISSOES } = await import('../rolo/missoes.js');
+  for (const [imposto, honra, o, quantas, final] of [[true, 80, {}, 7, 'honesto'], [false, 10, { w: 512, h: 288 }, 7, 'malandro'], [false, 80, {}, 16, 'lenda']]) {
     const { E, d } = abre(null, o); passa(E, 5); toque(E, d, z => z.y === 256); if (imposto) toque(E, d, z => z.y === 284 && z.x === 6); toque(E, d, z => z.y === 366 && z.x === 130); const g = d.jogo; assert.equal(g.modo, 'historia'); assert.equal(g.imposto, imposto); const segue = () => { for (let i = 0; i < 20 && E.scene.tipo === 'recado'; i++) toque(E, d, () => true); }; segue(); assert.equal(E.scene.tipo, 'cidade');
     const c = Ro.criaCarro(g, new G.Rng(3), 's3', {}); c.uso = null; c.pecas = ['p_turbo', 'p_v8', 'p_ecu', 'p_slick', 'p_nos', 'p_amortecedor', 'p_freio']; g.carros.push(c); g.usado = c.id;
-    for (let cap = 0; cap < 5; cap++) {
+    for (let cap = 0; cap < H.CAPITULOS.length; cap++) { for (const m of MISSOES.slice(0, quantas)) g.hist.mis[m.id] = { p: 9, ini: {}, fim: 1 };
       assert.equal(g.hist.cap, cap); g.honra = honra; g.dinheiro = Math.max(g.dinheiro, 3e5); g.hora = 0; g.rep = 80; g.servicos += 6; g.provas += 3; g.escapou += 3; g.placas += 3; g.vendas += 3; g.metas.compra = g.metas.lucro = true; g.vitorias.touge = 1; g.copas = { lenta: 1 }; g.vitorias.circuito = Math.max(2, g.vitorias.circuito); const vo = g.carros.find(q => q.avo); if (vo) { vo.defeitos = []; vo.sucata = null; }
-      let voltas = 0; while (g.hist.cap === cap && !g.hist.fim && voltas++ < 60) { g.hora = 0; E.next = null; E.enter(d.historia()); toque(E, d, z => z.y === 256); if (E.scene.tipo === 'investiga') { for (let i = 0; i < 3; i++) { E.render(); toque(E, d, z => z.y === 28); toque(E, d, z => z.y === 404); } } else if (E.scene.riv) pilota(E, 'touge', 1); else if (E.scene.rivais) pilota(E, 'circuito', 1); passa(E, 40); segue(); }
+      let voltas = 0; while (g.hist.cap === cap && !g.hist.fim && voltas++ < 60) { g.hora = 0; E.next = null; E.enter(d.historia()); toque(E, d, z => z.y === 256); if (E.scene.tipo === 'investiga') { for (let i = 0; i < 3; i++) { E.render(); toque(E, d, z => z.y === 28); toque(E, d, z => z.y === 404); } } else if (E.scene.tipo === 'recado' || E.scene.tipo === 'historia') {} else pilota(E, { touge: 'touge', gp: 'circuito', arranca: 'arrancada', avenida: 'avenida' }[H.CAPITULOS[cap].final.tipo], 1, 30000); passa(E, 40); segue(); }
       assert.ok(voltas <= 60, 'preso no capítulo ' + (cap + 1));
     }
-    assert.equal(g.hist.fim, imposto ? 'honesto' : 'malandro'); E.render();
+    assert.equal(g.hist.fim, final); E.render();
   }
 });
 test('Rolo: motorista de app, guincho e lava-jato: jogar bem rende mais que jogar mal', async () => {
@@ -545,3 +545,27 @@ test('Moi Chapa Pro Max online: dois aparelhos, robôs iguais nos dois, tiros e 
   for (const { d } of J) d.comAmigos.larga();
 });
 test('Moi Chapa Pro Max: menu, treino com robôs e volta pelas telas, em pé e deitado', () => { for (const o of [{}, { w: 512, h: 288 }]) { const { E, d } = abre(null, o); E.enter(d.comAmigos()); passa(E, 2); toque(E, d, z => z.nome === 'Moi Chapa Pro Max'); assert.equal(E.scene.tipo, 'chapaMenu'); toque(E, d, z => /Batata/.test(z.nome || '')); toque(E, d, z => /Treinar/.test(z.nome || '')); assert.equal(E.scene.tipo, 'chapa'); for (let i = 0; i < 60 * 160 && E.scene.tipo === 'chapa'; i++) { E.input.press('up', true); E.tick(); if (i % 300 === 0) E.render(); } E.input.press('up', false); E.render(); assert.equal(E.scene.tipo, 'placar'); toque(E, d, z => /Outro/.test(z.nome || '')); assert.equal(E.scene.tipo, 'chapaMenu'); } });
+
+const Ms = await import('../rolo/missoes.js'), { wrap: quebra } = await import('../motor/index.js');
+test('História: textos cabem na tela, missões bem montadas e nenhum capítulo pede mais missão do que existe', () => {
+  const fs = JSON.parse(readFileSync(new URL('../rolo/carros.json', import.meta.url))).frames, tem = n => assert.ok(!n || fs[n], 'sem quadro ' + n);
+  const cabe = (t, n, q) => assert.ok(quebra(t, 32).length <= n, `${quebra(t, 32).length} linhas: ${q || t}`), falas = l => l.forEach(q => { cabe(q.texto, 8); assert.ok(q.quem && q.cara, q.texto); tem(q.cara); tem(q.quadro); });
+  falas([Hs.AVISO, ...Object.values(Hs.FINAIS).flat()]); for (const c of Hs.CAPITULOS) { falas([...c.abre, ...c.fecha, ...(c.perdeu ? [c.perdeu] : [])]); for (const [t] of c.tarefas) assert.ok(t.length <= 40, t); assert.ok(c.nome.length <= 24 && quebra(c.resumo, 28).length <= 5, c.nome); }
+  for (const c of Hs.CENAS) { falas(c.falas); if (c.escolha) { cabe(c.escolha.texto, 6); for (const s of c.escolha.saidas) { assert.ok(s.t.length <= 38, s.t); falas([s.r]); } } }
+  const ids = new Set(); for (const m of Ms.MISSOES) { tem(m.cara); tem(m.quadro); assert.ok(!ids.has(m.id)); ids.add(m.id); assert.ok(!m.antes || ids.has(m.antes), m.id); assert.ok(m.passos.length <= 4 && m.nome.length <= 26, m.nome); cabe(m.gancho, 8); cabe(m.fim, 7); cabe(m.depois, 8);
+    for (const p of m.passos) { assert.ok(p.t.length <= (p.n ? 30 : 38), p.t); const q = p.pergunta || p.escolha; if (q) { cabe(q.texto, 8); assert.ok(q.l.length <= 3); for (const o of q.l) { assert.ok(o.t.length <= 40, o.t); cabe(o.r, 8); } if (p.pergunta) assert.equal(q.l.filter(o => o.certo).length, 1); } assert.ok(p.ok || q || p.entrega || p.duelo || p.investiga, m.id); if (p.duelo) assert.ok(p.perdeu); } }
+  Hs.CAPITULOS.forEach((c, i) => { const n = +(c.tarefas.map(q => /Concluir (\d+)/.exec(q[0])?.[1]).find(Boolean) || 0); assert.ok(Ms.MISSOES.filter(m => m.cap <= i).length >= n + 1, 'capítulo ' + (i + 1)); });
+});
+test('História: as 16 missões vão até o fim pelas telas, em pé e deitado', () => {
+  for (const o of [{}, { w: 512, h: 288 }]) { const { E, d } = abre(null, o), g = d.jogo = Ro.novoJogo(new G.Rng(4)); Hs.comecaHistoria(g); g.hist.cap = 7; g.dinheiro = 5e5; g.vagas = 9; const botao = n => toque(E, d, z => z.nome === n), segue = () => { for (let i = 0; i < 12 && E.scene.tipo === 'recado'; i++) toque(E, d, () => true); };
+    const cria = (m, p = []) => { const c = Ro.criaCarro(g, new G.Rng(3), m, {}); c.defeitos = []; c.uso = null; c.km = 5e4; c.pecas = p; g.carros.push(c); return c; }; g.usado = cria('s3', ['p_turbo', 'p_v8', 'p_slick', 'p_nos', 'p_amortecedor', 'p_freio']).id; cria('h1');
+    for (const m of Ms.MISSOES) { const antes = g.dinheiro; E.enter(d.missoes()); E.render(); assert.equal(E.scene.tipo, 'missoes'); E.enter(d.missao(m)); passa(E, 2); botao('Aceitar'); assert.ok(g.hist.mis[m.id], m.id + ' não aceitou: ' + Ms.ativas(g).map(q => q.id)); let n = 0;
+      while (!g.hist.mis[m.id].fim && n++ < 40) { g.hora = 0; E.next = null; E.enter(d.missao(m)); passa(E, 2); const p = Ms.passo(g, m); if (p.ok) { for (const k of ['servicos', 'provas', 'placas', 'vendas']) g[k] += 3; botao('Concluir passo'); } else if (p.pergunta) { const e = p.pergunta.l.findIndex(q => !q.certo), r = g.rep; if (n < 9) { botao('Resposta ' + (e + 1)); segue(); assert.ok(g.rep < r || !r); E.enter(d.missao(m)); passa(E, 2); } botao('Resposta ' + (p.pergunta.l.findIndex(q => q.certo) + 1)); } else if (p.escolha) botao('Resposta ' + (1 + n % 2)); else if (p.entrega) { if (m.id === 'barao') { const c = cria('s2'); c.pecas = ['p_v8']; } botao('Entregar'); } else if (p.duelo) { const c = g.carros.find(q => q.id === g.usado); c.defeitos = []; c.uso = null; c.sucata = null; botao('Correr'); pilota(E, p.duelo.tipo === 'arranca' ? 'arrancada' : 'avenida', 1, 30000); passa(E, 40); } else { botao('Investigar'); for (let i = 0; i < p.investiga; i++) { E.render(); toque(E, d, z => z.y === 28); toque(E, d, z => z.y === 404); } } segue(); }
+      assert.ok(g.hist.mis[m.id].fim, m.id + ' não terminou'); assert.ok(g.dinheiro > antes - 200 || m.id === 'primeiro', m.id); assert.ok(g.honra >= 0 && g.honra <= 100); }
+    assert.equal(Ms.feitas(g), 16); E.enter(d.missoes()); E.render(); }
+});
+test('História: no máximo três missões por vez, sequência respeitada, aviso espaçado e jogo antigo migrado', () => {
+  const g = Ro.novoJogo(new G.Rng(4)); Hs.comecaHistoria(g); g.hist.cap = 3; assert.ok(!Ms.aceita(g, 'primo')); for (const id of ['primeiro', 'sinal', 'cotas']) assert.ok(Ms.aceita(g, id)); assert.ok(!Ms.aceita(g, 'coach')); g.hist.mis.cotas.fim = 1; assert.ok(Ms.aceita(g, 'primo')); g.dia = 5; const a = Ms.novidade(g); assert.ok(a.texto); assert.equal(Ms.novidade(g), null); g.dia = 7; assert.notEqual(Ms.novidade(g).texto, a.texto);
+  for (const [de, para] of [[0, 0], [2, 2], [3, 5], [4, 7]]) { const v = Ro.novoJogo(new G.Rng(4)); v.hist = { vistas: { juca: 1 }, fez: { juca: 1 }, cap: de, ini: Ms.marcos(v), dia: 1, fim: null }; Hs.arruma(v); assert.equal(v.hist.cap, para); assert.ok(Hs.capitulo(v) && v.hist.vistas.juca); Hs.tarefas(v); Hs.arruma(v); assert.equal(v.hist.cap, para); } assert.equal(Hs.arruma(null), null);
+  const p = Ro.novoJogo(new G.Rng(4)); Hs.comecaHistoria(p); const v0 = Hs.parcela(p); p.dia = 9; assert.equal(Hs.parcela(p), v0); p.dia = 200; assert.ok(Hs.parcela(p) <= v0 * 1.31); assert.equal(Hs.folga(p), 1); p.hist.tent = 9; assert.equal(Hs.folga(p), .88);
+});

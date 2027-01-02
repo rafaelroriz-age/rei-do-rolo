@@ -1,0 +1,36 @@
+SEM IMPOSTO, jogador bom (não terminou em 160 dias: 0 de 60)
+  cap. 1 Herança                dia   4 (3 a 7)  com R$ 17.008
+  cap. 2 Debaixo da lona        dia  10 (7 a 15)  com R$ 7.874
+  cap. 3 Amém, motor            dia  18 (15 a 25)  com R$ 29.189
+  cap. 4 Mil cotas e um sonho   dia  21 (17 a 27)  com R$ 51.365
+  cap. 5 Cota Zero              dia  25 (20 a 33)  com R$ 93.561
+  cap. 6 Asfalto                dia  28 (22 a 37)  com R$ 126.709
+  cap. 7 O caderno do vô        dia  33 (26 a 41)  com R$ 187.848
+  cap. 8 Rei do Rolo            dia  36 (30 a 45)  com R$ 292.331
+SEM IMPOSTO, jogador devagar (não terminou em 160 dias: 0 de 60)
+  cap. 1 Herança                dia   9 (4 a 13)  com R$ 16.755
+  cap. 2 Debaixo da lona        dia  16 (12 a 21)  com R$ 76.080
+  cap. 3 Amém, motor            dia  23 (18 a 28)  com R$ 109.194
+  cap. 4 Mil cotas e um sonho   dia  26 (20 a 30)  com R$ 128.259
+  cap. 5 Cota Zero              dia  31 (26 a 38)  com R$ 165.148
+  cap. 6 Asfalto                dia  36 (31 a 46)  com R$ 179.219
+  cap. 7 O caderno do vô        dia  40 (35 a 53)  com R$ 218.999
+  cap. 8 Rei do Rolo            dia  47 (39 a 57)  com R$ 283.556
+COM IMPOSTO, jogador bom (não terminou em 160 dias: 0 de 60)
+  cap. 1 Herança                dia   5 (4 a 10)  com R$ 16.486
+  cap. 2 Debaixo da lona        dia  12 (8 a 20)  com R$ 4.942
+  cap. 3 Amém, motor            dia  22 (17 a 29)  com R$ 20.965
+  cap. 4 Mil cotas e um sonho   dia  24 (19 a 31)  com R$ 36.769
+  cap. 5 Cota Zero              dia  31 (25 a 40)  com R$ 61.079
+  cap. 6 Asfalto                dia  34 (28 a 43)  com R$ 92.577
+  cap. 7 O caderno do vô        dia  38 (31 a 47)  com R$ 156.059
+  cap. 8 Rei do Rolo            dia  42 (33 a 57)  com R$ 219.055
+COM IMPOSTO, jogador devagar (não terminou em 160 dias: 0 de 60)
+  cap. 1 Herança                dia   9 (5 a 18)  com R$ 16.016
+  cap. 2 Debaixo da lona        dia  19 (14 a 26)  com R$ 9.070
+  cap. 3 Amém, motor            dia  28 (21 a 39)  com R$ 78.961
+  cap. 4 Mil cotas e um sonho   dia  31 (23 a 41)  com R$ 86.797
+  cap. 5 Cota Zero              dia  38 (29 a 54)  com R$ 100.645
+  cap. 6 Asfalto                dia  44 (36 a 57)  com R$ 148.055
+  cap. 7 O caderno do vô        dia  48 (39 a 64)  com R$ 180.265
+  cap. 8 Rei do Rolo            dia  53 (45 a 73)  com R$ 220.727

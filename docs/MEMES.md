@@ -27,13 +27,14 @@ Feita em 29/12/2026. Conta todos os textos de `rolo/memes.js`, incluindo etiquet
 - **Resenhômetro**: de "sem resenha à vista" a "resenhex total".
 - **Foto do seu anúncio**: cinco estilos, cada um muda quem aparece para comprar.
 
-## Referências
+## Nomes e pessoas
 
-- "Leia o Anúncio até o Final": canal encontrado na busca. O jogo usa a ideia, que é frase comum de classificado. Nenhuma frase foi copiada de vídeo.
-- "Carro de Review" e "ivanluizcobacho": a busca não encontrou os canais, então os bordões deles **não** foram conferidos.
-- As frases foram escritas para o jogo. Não usar nome, rosto ou bordão registrado de criador sem autorização, ainda mais com o jogo à venda.
+- Nenhum nome, apelido, canal ou marca de gente real entra no jogo, nem com troca de letra que deixe claro quem é.
+- Os personagens são tipos da bolha automotiva (o do review pago, o da rifa, o do curso, o do rebaixado), não retratos de alguém.
+- Bordão conhecido vira piada própria: "leia o edital até o fim".
+- "Supostamente" é piada da Dra. Alega. Não serve de proteção: o que protege é o personagem ser inventado.
+- As frases foram escritas para o jogo. Antes de vender o jogo, um advogado deve revisar os textos.
 
 ## Falta
 
-- Lista de bordões dos três canais, feita por quem assiste.
 - Teste com jogadores: as piadas foram lidas só por quem fez.

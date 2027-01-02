@@ -27,7 +27,7 @@ export function fotos(a) {
 export function descricao(a) {
   if (a.desc) return a.desc; const r = semente(a, 2), c = a.carro, nome = R.MODELOS[c.m].nome, df = c.defeitos.filter(d => M.CONFISSAO[d]);
   const k = a.tipo === 'sinal' ? 'sinal' : a.tipo === 'documento' ? (c.doc.roubado ? 'roubado' : 'leilao') : c.kmReal ? 'km' : df.length ? r.pick(df) : c.doc.rodar ? 'rodar' : c.doc.inventario ? 'inventario' : 'limpo', senha = a.tipo === 'honesto' && !a.guia ? r.pick(M.SENHAS) : null; if (senha) a.senha = senha;
-  a.fim = k; return a.desc = [r.pick(M.TITULOS).replace('{n}', nome).toUpperCase(), a.texto, 'LEIA O ANÚNCIO ATÉ O FINAL!', ...tira(M.OPCIONAIS, 3, r).map(t => '- ' + t + '.'), r.pick(M.TROCAS) + '.', r.pick(M.AVISOS) + '.', '.', '.', '.', r.pick(M.CONFISSAO[k]) + (senha ? ` Para eu saber que você leu, fale "${senha}".` : '')].map(t => M.fala(t, a.cara));
+  a.fim = k; return a.desc = [r.pick(M.TITULOS).replace('{n}', nome).toUpperCase(), a.texto, 'LEIA O EDITAL ATÉ O FIM!', ...tira(M.OPCIONAIS, 3, r).map(t => '- ' + t + '.'), r.pick(M.TROCAS) + '.', r.pick(M.AVISOS) + '.', '.', '.', '.', r.pick(M.CONFISSAO[k]) + (senha ? ` Para eu saber que você leu, fale "${senha}".` : '')].map(t => M.fala(t, a.cara));
 }
 /** Quem chega na última linha descobre o que ela conta. Devolve o que foi anotado, ou null. */
 export function leuTudo(g, a) {

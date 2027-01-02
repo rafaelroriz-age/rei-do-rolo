@@ -24,14 +24,14 @@ export const CHEGADA = { honesto: ['Pode olhar à vontade, só não repara a bag
 export const COM_MECANICO = { honesto: ['Trouxe mecânico? Faz bem, eu faria igual.'], esperto: ['Precisava trazer mecânico? Cadê a confiança?', 'Ih, chegou o estraga-prazer...'], documento: ['Mecânico pode. Só não é da polícia, né?'] };
 export const NAO = ['Não estou vendendo, estou dando!', 'Só o som vale isso.', 'Menos que isso eu queimo ele.', 'Sua oferta foi encaminhada para a lixeira.', 'Aí você quebra as minhas pernas.', 'Por esse preço levo de volta para casa.', 'Isso não paga nem o som.', 'Tem um de Curitiba oferecendo mais.', 'Olha a FIPE e volta aqui.', 'Por esse valor ele vira galinheiro no sítio.'], ABSURDO = ['Com esse valor você leva o retrovisor.', 'Isso é a oferta ou a parcela?', 'Vou fingir que nem li.', 'Isso aí compra a miniatura.', 'Você quer o carro ou a foto?'], SIM = ['Tá bom, você venceu. Leva antes que eu chore!', 'Fechado! Cuida bem dele.', 'Você é chato, hein? Fechado!', 'Leva, vai. Só não me conta por quanto revendeu.', 'Fechou! Faz um carinho no capô por mim.'], CHEGA = ['Dispenso curiosos! Pode ir embora.', 'Chega! Era só venda, não era leilão.'];
 export const COMPRADOR = {
-  normal: ['Tá disponível? Gostei, pago isso.', 'Meu cunhado é mecânico e aprovou a foto.', 'Se o ar estiver gelando, eu fecho.', 'Minha esposa deixou! Aproveita.', 'É o carro que meu pai teve. Quero!', 'Procuro um desses faz três anos. É meu!', 'Já cheguei com o dinheiro e o cunhado.', 'Vi, gostei, já dei nome para ele.', 'Li até o final. Gostei, fechado.', 'Trouxe o mecânico e não tem resenha. Quero!'],
+  normal: ['Tá disponível? Gostei, pago isso.', 'Meu cunhado é mecânico e aprovou a foto.', 'Se o ar estiver gelando, eu fecho.', 'Minha esposa deixou! Aproveita.', 'É o carro que meu pai teve. Quero!', 'Procuro um desses faz três anos. É meu!', 'Já cheguei com o dinheiro e o cunhado.', 'Vi, gostei, já dei nome para ele.', 'Li até o rodapé. Gostei, fechado.', 'Trouxe o mecânico e não tem resenha. Quero!'],
   rodar: ['Só para rodar no sítio? É esse mesmo!', 'Documento é detalhe, eu quero é andar.', 'Vou usar só para ir à padaria. Fechado.'],
   pechincha: ['Pago isso mais um videogame e um cachorro.', 'Qual o menor valor? É esse aqui, ó.', 'À vista, no dinheiro, na hora. Sem choro.', 'Tem muito defeito na foto. Dou isso.', 'Isso e mais 40 parcelas de amizade.', 'Pago isso e uma bicicleta de marcha.', 'Qual o último preço? Não esse, o último mesmo.', 'Aceita isso agora e o resto em consideração?', 'Aí tem resenha, hein? Dou isso.', 'Resenhex no motor, ouvi daqui. Pago isso.'],
   falso: ['Fechado sem ver! Já mandei o Pix, olha o comprovante.', 'Preço cheio! Meu motorista vai buscar agora.', 'Amigo querido, Pix agendado, pode liberar a chave.'],
   curioso: ['Tá disponível?', 'Oi. Tá disponível? Qual o menor valor? Faz troca?', 'Vou aí hoje sem falta! Só vou ver aqui.', 'Quero muito! Deixa só eu vender o meu.', 'Boa noite. Ainda tem? Só curiosidade.', 'Me manda 40 fotos e um vídeo ligando?', 'Aceita um terreno em rua que ainda não existe?', 'Não li o anúncio. Qual é o carro?', 'Tem mais foto? E menos preço?'],
 };
 export const SUMIU = ['Visualizou e não respondeu. Mais um curioso.', '"Vou falar com a minha esposa." E nunca mais voltou.', 'Marcou às 8h. São 22h e nada.', 'Era só curiosidade mesmo. Dispense os curiosos no anúncio!'];
-export const LOTES = ['No estado em que se encontra!', 'Só precisa de carinho. E de motor.', 'Pequena monta, grande coração!', 'Funcionando em 2009!', 'Não acompanha chave nem esperança!', 'Quem dá mais por essa lenda?', 'Esse é para casar, senhores!', 'Relíquia! Ou quase isso!', 'Único dono: o tempo!', 'Vai com a aranha que mora dentro!', 'Olha o potencial, não o resto!', 'Aí tem resenha, senhores!', 'Resenhex com chave na ignição!', 'Leia o edital até o final!'];
+export const LOTES = ['No estado em que se encontra!', 'Só precisa de carinho. E de motor.', 'Pequena monta, grande coração!', 'Funcionando em 2009!', 'Não acompanha chave nem esperança!', 'Quem dá mais por essa lenda?', 'Esse é para casar, senhores!', 'Relíquia! Ou quase isso!', 'Único dono: o tempo!', 'Vai com a aranha que mora dentro!', 'Olha o potencial, não o resto!', 'Aí tem resenha, senhores!', 'Resenhex com chave na ignição!', 'Leia o edital até o fim!'];
 export const PRONTO = ['Agora o ar está gelando!', 'Ficou filé, chefe.', 'Sobrou parafuso, mas é normal.', 'Está um reloginho.', 'Pode anunciar como zero bala.', 'Filé, filé, filé.', 'Esse agora é para casar.', 'Ficou tão bom que eu queria para mim.', 'Resenha resolvida. Essa, pelo menos.', 'Agora é só andar, sem resenha.'];
 // Frase que o jogador escolhe para o próprio anúncio, e o que ela muda.
 export const SLOGANS = [
@@ -64,7 +64,7 @@ export const SELOS = {
 };
 
 /** Frases embaixo do título, na tela inicial: trocam sozinhas. Até 38 letras cada. */
-export const SUBTITULOS = ['Vem com as nota', 'Pego celular no brique', 'Dispenso curiosos', 'Se tá anunciado, tá disponível', 'Só hoje, amanhã é mais caro', 'Sem choro, já tá barato', 'Motor filé, é só andar', 'Aceito moto e volto troco', 'Aí tem resenha', 'Leia o anúncio até o final', 'Resenhex total', 'Sem resenha, pode trazer mecânico'];
+export const SUBTITULOS = ['Vem com as nota', 'Pego celular no brique', 'Dispenso curiosos', 'Se tá anunciado, tá disponível', 'Só hoje, amanhã é mais caro', 'Sem choro, já tá barato', 'Motor filé, é só andar', 'Aceito moto e volto troco', 'Aí tem resenha', 'Leia o edital até o fim', 'Resenhex total', 'Sem resenha, pode trazer mecânico'];
 
 /* ---------- resenha: o defeito, na língua de quem compra carro usado ---------- */
 export const RESENHA = {
@@ -76,7 +76,7 @@ export const RESENHA = {
 export const nivelResenha = n => RESENHA.nivel[Math.min(3, n)];
 
 /* ---------- o anúncio completo ---------- */
-export const TITULOS = ['{n} filé', '{n} só andar', '{n} aceito rolo', '{n} leia até o final', '{n} pra vender hoje', '{n} o mais novo da cidade', 'Vendo {n}, motivo: boleto', '{n} todo revisado', '{n} sem enrolação', 'Nave: {n}'];
+export const TITULOS = ['{n} filé', '{n} só andar', '{n} aceito rolo', '{n} leia até a última letra', '{n} pra vender hoje', '{n} o mais novo da cidade', 'Vendo {n}, motivo: boleto', '{n} todo revisado', '{n} sem enrolação', 'Nave: {n}'];
 export const OPCIONAIS = ['Ar, direção, vidro e trava. A trava travou', 'Duas chaves, uma funciona', 'Som com Bluetooth que conecta no vizinho', 'IPVA pago com muito sofrimento', 'Manual do proprietário, nunca lido', 'Tapete novo por cima do velho', 'Rádio que só pega sertanejo', 'Alarme que toca de saudade', 'Quatro portas, três abrem por fora', 'Banco traseiro zero, ninguém quis andar comigo', 'Porta-luvas cheio de sachê', 'Limpador com duas velocidades: parado e tarde demais', 'Adesivo de família que já não é a mesma', 'Tanque na reserva, para ninguém passear', 'Buzina de respeito', 'Câmera de ré: meu primo gritando'];
 export const TROCAS = ['Aceito moto, jet ski, terreno, bezerro e videogame com dois controles', 'Troco por carro de maior valor e eu não volto nada', 'Pego celular no brique, com caixa e boa vontade', 'Aceito carta de crédito. Carta de amor, não', 'Rolo só com volta. Volta em dinheiro, não em passeio', 'Não troco. Já me arrependi de quatro trocas', 'Faço rolo em som, roda e churrasqueira'];
 export const AVISOS = ['Não respondo "qual o último preço". O último é o primeiro', 'Não faço test drive de domingo com a família', 'Se for para chorar, traga lenço', 'Curioso, segue a página', 'Já me ofereceram bicicleta. Não era boa', 'Preço de FIPE é na FIPE', 'Mecânico pode vir. Cunhado, não', 'Não sou loja, não tenho garantia nem cafezinho', 'Golpista, eu também tenho internet'];
@@ -96,11 +96,11 @@ export const CONFISSAO = {
   leilao: ['Obs.: teve passagem por leilão. Foi só de passagem.', 'Obs.: multa tem, mas é do antigo dono. E do antigo do antigo.'],
   rodar: ['Obs.: documento atrasado desde o penta. É só pra rodar.', 'Obs.: documento venceu faz tempo. Blitz é por sua conta.'],
   inventario: ['Obs.: está no inventário. Todo mundo já assinou, falta o cartório acordar.'],
-  limpo: ['Obs.: se leu até aqui, você é dos meus.', 'Obs.: ninguém lê até o final. Parabéns.', 'Obs.: não tem pegadinha. A pegadinha era essa.'],
+  limpo: ['Obs.: se leu até aqui, você é dos meus.', 'Obs.: ninguém lê até o rodapé. Parabéns.', 'Obs.: não tem pegadinha. A pegadinha era essa.'],
 };
 /** Palavra que o vendedor sério pede para saber quem leu tudo. */
 export const SENHAS = ['pamonha', 'abacaxi', 'jabuticaba', 'rapadura', 'goiabada', 'paçoca', 'cuscuz'];
-export const SENHA_OK = ['Esse leu até o final! Para você eu faço {v}.', 'Finalmente alguém que lê! Fica por {v}, e tem cafezinho.', 'Leu tudo? Merece. {v} e não conta para ninguém.'];
+export const SENHA_OK = ['Esse leu até o rodapé! Para você eu faço {v}.', 'Finalmente alguém que lê! Fica por {v}, e tem cafezinho.', 'Leu tudo? Merece. {v} e não conta para ninguém.'];
 
 /* ---------- vendedor e comentários ---------- */
 export const BAIRROS = ['Centro', 'Biela', 'Pistão', 'Radiador', 'Retífica', 'Câmbio', 'Cárter', 'Parafuso', 'Bronzina', 'Mancal'];

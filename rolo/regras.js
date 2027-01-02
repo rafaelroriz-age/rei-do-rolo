@@ -165,7 +165,7 @@ export function valor(c, soSabidos = false) {
   return Math.max(500, p * mercadoDe(c.m) * (1.06 - (soSabidos ? c.km : c.kmReal || c.km) / 1.6e6) * (c.kmReal && !soSabidos ? .85 : 1) * gasto * k * (doc && c.doc.leilao ? .8 : 1) * (c.doc.rodar ? .5 : 1) * (c.reliquia ? 1.25 : 1) * (c.doc.alterado ? .9 : 1) + valeSwap(c) - (doc ? c.doc.multas : 0) + c.pecas.reduce((t, q) => t + PECAS[q].preco * .7, 0));
 }
 /** O carro do vô (modo história) sai pelo preço da peça. */
-export const conserto = (c, d) => red((MODELOS[c.m].preco * DEFEITOS[d].custo + DEFEITOS[d].fixo) * taxaOficina(c) * (c.avo ? .35 : 1) * descontoOficina(dono?.piloto), 50);
+export const conserto = (c, d) => red((MODELOS[c.m].preco * DEFEITOS[d].custo + DEFEITOS[d].fixo) * taxaOficina(c) * (c.avo ? .2 : 1) * descontoOficina(dono?.piloto), 50);
 /** cru = true: só o carro, sem a mão do dono. */
 export function ficha(c, cru = false) {
   const m = MODELOS[c.m], sw = efeito(c, m.pot); let pot = sw.pot, ader = m.ader + sw.ader, nos = 0, som = 1, carga = 1; for (const q of c.pecas) { som += PECAS[q].som || 0; carga += PECAS[q].carga || 0; pot += PECAS[q].pot || 0; ader += PECAS[q].ader || 0; nos += PECAS[q].nos || 0; }
