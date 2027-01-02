@@ -18,7 +18,7 @@ export class Trilho {
 }
 
 /** Junta os outros jogadores para a cena da prova. outros: [{ nome, cor, trilho, fim }]. manda(passo, valores, quanto falta de 0 a 1): só no ao vivo. */
-export function criaTurma(outros, manda) { const meu = new Trilho(); return { outros, meu, aoVivo: !!manda, passo(t, v, pct) { if (t < 0) return; if (t % 10 === 0) meu.poe(t, v); if (manda && t % 6 === 0) manda(t, v, Math.max(0, Math.min(1, pct))); }, fecha(t, v) { meu.poe(t, v); } }; }
+export function criaTurma(outros, manda, cada = 6) { const meu = new Trilho(); return { outros, meu, aoVivo: !!manda, passo(t, v, pct) { if (t < 0) return; if (t % 10 === 0) meu.poe(t, v); if (manda && t % cada === 0) manda(t, v, Math.max(0, Math.min(1, pct))); }, fecha(t, v) { meu.poe(t, v); } }; }
 
 /** tipo 'tempo': menor ganha. 'pontos': maior ganha. codigo: cabe num código de desafio. novo: só existe com os amigos. */
 export const PROVAS = {
@@ -34,6 +34,13 @@ export const PROVAS = {
   e: { t: 'Delivery', d: 'Entrega no trânsito. Batida soma 2 segundos, moeda tira 0,2.', tipo: 'tempo', novo: 1 },
   l: { t: 'Leilão', d: 'Cinco carros e um envelope. O maior lance leva; ganha quem lucrar mais.', tipo: 'pontos', novo: 1, festa: 1, espera: 100 },
   r: { t: 'Tem resenha?', d: 'Cinco anúncios: limpo, com resenha ou golpe? Rápido vale mais.', tipo: 'pontos', novo: 1, festa: 1 },
+  // Moi Chapa Pro Max: todo mundo junto na mesma arena, com robôs completando a turma
+  ma: { t: 'Grau no Ar', d: 'Rampa, mortal e capotada no ar. Cai de rodas para baixo para valer, e pare no alvo para ganhar bônus.', tipo: 'pontos', chapa: 1, espera: 12 },
+  mv: { t: 'Carro Voador', d: 'Todo mundo voando por cima da cidade, no tiro. Pegue as caixas: míssil, escudo e conserto.', tipo: 'pontos', chapa: 1, espera: 12 },
+  md: { t: 'Lata Velha Wars', d: 'Arena de destruição: metralhadora, míssil, mina e pancada. Cada lata derrubada vale 100.', tipo: 'pontos', chapa: 1, espera: 12 },
+  mz: { t: 'Empurra-Empurra', d: 'Empurre todo mundo para fora da plataforma, que vai encolhendo. Pancada dá um tranco.', tipo: 'pontos', chapa: 1, espera: 12 },
+  mb: { t: 'Batata Quente', d: 'Quem está com a bomba encosta em alguém para passar. Quando ela estoura, o dono sai do jogo.', tipo: 'pontos', chapa: 1, espera: 12 },
+  mc: { t: 'Chão de Isopor', d: 'O chão racha e cai onde alguém passa. Não pare, pule os buracos e seja o último em pé.', tipo: 'pontos', chapa: 1, espera: 12 },
 };
 /** Disputas de rua, dentro do Postinho: cada um com o seu carro. */
 export const RUAS = {
@@ -46,7 +53,9 @@ export const RUAS = {
 export const provaDe = m => Object.hasOwn(PROVAS, m) ? PROVAS[m] : Object.hasOwn(RUAS, m) ? RUAS[m] : undefined;
 export const MAX = 6, GANHO = [10, 7, 5, 3, 2, 1], CORES_SALA = ['vermelho', 'azul', 'amarelo', 'verde', 'branco', 'roxo'];
 export const TINTA = { vermelho: 11, azul: 26, amarelo: 13, verde: 22, branco: 7, roxo: 29 };
-export const COPAS_SALA = [['Copa Asfalto', ['a', 'c', 'v']], ['Copa Fumaça', ['b', 'd', 't']], ['Copa Resenha', ['r', 'l', 's']], ['Copa Sorteada', 5]];
+export const COPAS_SALA = [['Copa Asfalto', ['a', 'c', 'v']], ['Copa Fumaça', ['b', 'd', 't']], ['Copa Resenha', ['r', 'l', 's']], ['Copa Sorteada', 5], ['Moi Chapa Pro Max', ['ma', 'mv', 'md', 'mz', 'mb', 'mc'], 1]];
+/** Só os modos do Moi Chapa Pro Max, na ordem da playlist. */
+export const CHAPA = COPAS_SALA[4][1];
 export const segundos = t => (t / 60).toFixed(2).replace('.', ',') + 's';
 const milhar = v => String(Math.abs(Math.round(v))).replace(/\B(?=(\d{3})+$)/g, '.');
 /** O resultado escrito do jeito de cada prova. */

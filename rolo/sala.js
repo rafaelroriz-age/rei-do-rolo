@@ -7,13 +7,15 @@ import { limpaNome } from './desafio.js';
 import { apuraLeilao } from './festa.js';
 import { reparte, TETO_APOSTA } from './banca.js';
 import { limpaOferta } from './troca.js';
-export const PROTOCOLO = 2, CHAMADA = 15000, VOLTA = 60000, ZOEIRAS = ['Aí tem resenha!', 'Chora não', 'Dispenso curiosos', 'Meu carro tá sem freio', 'Ar gelando, eu voando', 'Foi o pneu', 'Aceito sua derrota no pix', 'Sem baixar a cabeça', 'Só até hoje, hein', 'Leia até o final'];
+export const PROTOCOLO = 3, CHAMADA = 15000, VOLTA = 60000, ZOEIRAS = ['Aí tem resenha!', 'Chora não', 'Dispenso curiosos', 'Meu carro tá sem freio', 'Ar gelando, eu voando', 'Foi o pneu', 'Aceito sua derrota no pix', 'Sem baixar a cabeça', 'Só até hoje, hein', 'Leia até o final'];
 const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, chave = () => Array.from(crypto.getRandomValues(new Uint32Array(3)), v => v.toString(36)).join('');
-/** Confere a posição que chegou: até 6 números de tamanho razoável. */
-const posicaoOk = m => int(m.k, 0, 40000) && Array.isArray(m.v) && m.v.length > 0 && m.v.length < 7 && m.v.every(q => Number.isFinite(q) && Math.abs(q) < 1e7);
+/** Confere a posição que chegou: até 8 números de tamanho razoável. */
+const posicaoOk = m => int(m.k, 0, 40000) && Array.isArray(m.v) && m.v.length > 0 && m.v.length < 9 && m.v.every(q => Number.isFinite(q) && Math.abs(q) < 1e7);
 const cartaoOk = c => typeof c === 'string' && c.length < 60 && Object.hasOwn(MODELOS, c.split('|')[0]), ruaOk = m => Array.isArray(m.v) && m.v.length === 4 && m.v.every(q => Number.isFinite(q) && Math.abs(q) < 1e4) && cartaoOk(m.c), desafioOk = m => typeof m.tipo === 'string' && (Object.hasOwn(PROVAS, m.tipo) || Object.hasOwn(RUAS, m.tipo)) && int(m.aposta, 0, TETO_APOSTA) && cartaoOk(m.c);
 /** O cartão 'modelo|cor|preparado|cv' vira o carro que aparece para os outros. */
 export const carroDoCartao = c => { const [m, cor, pr, , vis, quem] = c.split('|'); return { m, cor: CORES.includes(cor) ? cor : null, pecas: [...(pr === '1' ? ['p_turbo', 'p_slick', 'p_ecu'] : []), ...pecasDoVisual(vis)], defeitos: [], sabe: [], swap: {}, quem }; }, cvDoCartao = c => { const v = +c.split('|')[3]; return Number.isFinite(v) && v > 0 && v < 5000 ? Math.round(v) : 0; };
+/** Lance ao vivo dentro da prova (tiro, dano, queda...): um nome curto e até 9 números. */
+export const eventoOk = e => Array.isArray(e) && e.length > 0 && e.length < 11 && typeof e[0] === 'string' && e[0].length < 7 && e.slice(1).every(q => Number.isFinite(q) && Math.abs(q) < 1e6);
 const resultadoOk = (modo, m) => m.fora === true || (modo === 'l' ? Array.isArray(m.l) && m.l.length === 5 && m.l.every(q => int(q, 0, 1e6)) : int(m.v, 0, 1e6));
 
 export class Sala {
@@ -38,6 +40,7 @@ export class Sala {
     }
     const id = this.conexoes.get(de), c = this.s.corrida; if (id == null) return;
     if (m.t === 'p' && c?.n === m.n && posicaoOk(m)) { const q = { t: 'p', i: id, n: m.n, k: m.k, v: m.v, f: Math.max(0, Math.min(1, +m.f || 0)) }; this.anda(q); for (const [d, i] of this.conexoes) if (i !== null && i !== id) this.rede.manda(q, d, true); }
+    if (m.t === 'ev' && c?.n === m.n && eventoOk(m.e)) { const q = { t: 'ev', n: m.n, i: id, e: m.e }; this.chega(q); for (const [d, i] of this.conexoes) if (i !== null && i !== id) this.rede.manda(q, d, !!m.s); }
     if (m.t === 'r' && ruaOk(m)) { const q = { t: 'r', i: id, v: m.v, c: m.c }; this.poeRua(q); for (const [d, i] of this.conexoes) if (i !== null && i !== id) this.rede.manda(q, d, true); }
     if (m.t === 'rua') this.trataDesafio(id, m); if (m.t === 'tr') this.trataTroca(id, m);
     if (m.t === 'fim' && c?.n === m.n && c.ids.includes(id) && !c.res[id] && resultadoOk(c.modo, m)) this.recebe(id, m);
@@ -46,7 +49,7 @@ export class Sala {
   saiu(de) { if (!this.dono) return; const id = this.conexoes.get(de), j = id != null && this.jogador(id); this.conexoes.delete(de); if (j) { j.on = false; j.desde = this.agora(); this.desfaz(id); this.conta(); } }
   tira(id) { this.desfaz(id); delete this.feitas[id]; { const r = this.s.rua; if (r?.fase === 'chama') { if (r.de === id) this.s.rua = null; else r.ids = r.ids.filter(i => i !== id); } } this.s.j = this.s.j.filter(j => j.id !== id); if (this.chaves) delete this.chaves[id]; }
   escolhe(x) { if (!this.dono || this.s.corrida) return; if (x.modo && PROVAS[x.modo]) this.s.modo = x.modo; if (x.m && Object.hasOwn(MODELOS, x.m)) this.s.m = x.m; if (x.prep !== undefined) this.s.prep = !!x.prep; this.conta(); }
-  copa(i) { if (!this.dono || this.s.corrida) return; const [nome, l] = COPAS_SALA[i], todos = Object.keys(PROVAS); let lista = l; if (typeof l === 'number') { lista = []; while (lista.length < l) { const k = todos[Math.floor(this.sorte() * todos.length)]; if (!lista.includes(k)) lista.push(k); } } this.s.copa = { nome, lista, i: 0 }; for (const j of this.s.j) j.pontos = 0; this.s.placar = null; this.s.modo = lista[0]; this.conta(); }
+  copa(i) { if (!this.dono || this.s.corrida) return; const [nome, l] = COPAS_SALA[i], todos = Object.keys(PROVAS).filter(k => !PROVAS[k].chapa); let lista = l; if (typeof l === 'number') { lista = []; while (lista.length < l) { const k = todos[Math.floor(this.sorte() * todos.length)]; if (!lista.includes(k)) lista.push(k); } } this.s.copa = { nome, lista, i: 0 }; for (const j of this.s.j) j.pontos = 0; this.s.placar = null; this.s.modo = lista[0]; this.conta(); }
   semCopa() { if (this.dono && !this.s.corrida) { this.s.copa = null; this.s.placar = null; this.conta(); } }
   comeca() {
     if (!this.dono || this.s.corrida || this.s.rua) return false; const s = this.s, ids = s.j.filter(j => j.on).map(j => j.id); if (ids.length < 2) return false; if (s.copa) { if (s.copa.i >= s.copa.lista.length) return false; s.modo = s.copa.lista[s.copa.i]; }
@@ -97,7 +100,7 @@ export class Sala {
   doDono(m) {
     if (m.t === 'voce' && int(m.id, 1, MAX - 1)) { this.eu = m.id; this.conectado = true; } if (m.t === 'nao') { this.erro = m.e === 'cheia' ? 'cheia' : 'versao'; this.rede.fecha(); }
     if (m.t === 'r' && int(m.i, 0, MAX - 1) && m.i !== this.eu && ruaOk(m)) this.poeRua(m); if (m.t === 'tr') { const q = arrumaTroca(m.s); if (q && (q.a === this.eu || q.b === this.eu)) this.troca = q; }
-    if (m.t === 'sala') { const s = arruma(m.s); if (s) { this.s = s; this.confere(); } } if (m.t === 'p' && this.s.corrida?.n === m.n && posicaoOk(m)) this.anda(m); if (m.t === 'res' && this.s.corrida?.n === m.n && this.s.corrida.ids.includes(m.i) && m.r) this.s.corrida.res[m.i] = { v: Number.isFinite(m.r.v) ? m.r.v : null, fora: !!m.r.fora }; if (m.t === 'zoa' && int(m.i, 0, ZOEIRAS.length - 1) && this.jogador(m.de)) this.zoando[m.de] = { i: m.i, t: this.agora() };
+    if (m.t === 'sala') { const s = arruma(m.s); if (s) { this.s = s; this.confere(); } } if (m.t === 'p' && this.s.corrida?.n === m.n && posicaoOk(m)) this.anda(m); if (m.t === 'ev' && this.s.corrida?.n === m.n && int(m.i, 0, MAX - 1) && eventoOk(m.e)) this.chega(m); if (m.t === 'res' && this.s.corrida?.n === m.n && this.s.corrida.ids.includes(m.i) && m.r) this.s.corrida.res[m.i] = { v: Number.isFinite(m.r.v) ? m.r.v : null, fora: !!m.r.fora }; if (m.t === 'zoa' && int(m.i, 0, ZOEIRAS.length - 1) && this.jogador(m.de)) this.zoando[m.de] = { i: m.i, t: this.agora() };
   }
 
   /* ---- no Postinho ---- */
@@ -109,7 +112,13 @@ export class Sala {
 
   /* ---- todos ---- */
   /** Prova nova: limpa as gravações da anterior. */
-  confere() { const c = this.s.corrida; if (c && this.preparada !== c.n) { this.preparada = c.n; this.trilhos = Object.fromEntries(c.ids.map(i => [i, new Trilho(true)])); this.faltam = {}; } }
+  confere() { const c = this.s.corrida; if (c && this.preparada !== c.n) { this.preparada = c.n; this.trilhos = Object.fromEntries(c.ids.map(i => [i, new Trilho(true)])); this.faltam = {}; this.lances = []; } }
+  /** Lances ao vivo da prova: guarda até a cena vir buscar. */
+  chega(m) { (this.lances ??= []).push({ i: m.i, e: m.e }); if (this.lances.length > 600) this.lances.splice(0, 200); }
+  /** Manda um lance para todos. solto: pode se perder, só o último interessa (posição de robô). */
+  lance(e, solto) { const c = this.s.corrida; if (!c || !eventoOk(e)) return; if (this.dono) { const q = { t: 'ev', n: c.n, i: 0, e }; for (const [d, i] of this.conexoes) if (i !== null) this.rede.manda(q, d, !!solto); } else this.rede.manda({ t: 'ev', n: c.n, e, s: solto ? 1 : 0 }, undefined, !!solto); }
+  /** Entrega os lances que chegaram e esvazia a fila. */
+  lancesNovos() { const l = this.lances || []; this.lances = []; return l; }
   anda(m) { const t = this.trilhos[m.i]; if (t) { t.poe(m.k, m.v); this.faltam[m.i] = Number.isFinite(m.f) ? m.f : 0; } }
   /** Os outros jogadores da prova, do jeito que as cenas pedem. O resultado é lido na hora, porque chega no meio da prova. */
   outros() { const c = this.s.corrida, sala = this, car = this.s.rua?.n === c.n ? this.s.rua.car : {}; return c.ids.filter(i => i !== this.eu).map(i => { const j = this.jogador(i) || { nome: '?', cor: 'branco' }; return { id: i, nome: j.nome, cor: j.cor, carro: c.seu && car[i] ? carroDoCartao(car[i]) : null, trilho: this.trilhos[i], get fim() { return sala.s.corrida?.n === c.n ? sala.s.corrida.res[i] || null : null; } }; }); }

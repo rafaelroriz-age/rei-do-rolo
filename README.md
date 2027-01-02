@@ -163,6 +163,8 @@ As cores vão de 0 a 31 (`motor/paleta.js`). Os índices 32 a 63 ficam livres pa
 
 **Multiplayer** (`rolo/turma.js`, `sala.js`, `rede.js`, `festa.js`, `amigos.js`): 12 provas e quatro copas, em sala online de até 6, no mesmo aparelho ou por código. Na sala, cada um leva o próprio jogo salvo para o Postinho: disputas de rua e de pista valendo dinheiro (`banca.js`), e rolo de carro e dinheiro entre dois (`troca.js`, `role.js`). Como funciona e os limites: `docs/MULTIPLAYER.md`.
 
+**Moi Chapa Pro Max** (`rolo/chapa.js`): modo livre de festa com seis modos em arena 3D, com robôs que completam a turma até 6 e jogo online na sala (eventos ao vivo pela sala, protocolo 3). Grau no Ar (rampa, mortal, capotada, pousar no alvo), Carro Voador (tiro no ar), Lata Velha Wars (destruição), Empurra-Empurra (derrubar da plataforma que encolhe), Batata Quente (bomba que passa na encostada) e Chão de Isopor (três andares de ladrilhos que caem). Treino solo em Com amigos; na sala, um modo ou a playlist dos seis.
+
 **Nome Sujo, o modo roguelike** (`rolo/rogue.js` regras, `rolo/cartas.js` cartas, `rolo/sujeira.js` telas). Nove cobranças, uma a cada 3 dias; depois de cada uma, uma carta e a semana seguinte. Tudo que muda conta passa por `fx(g, chave)`, que vale 1 fora do modo. O que fica entre partidas (moral, personagens, zica, álbum) está em `rolo-legado`.
 
 **Mercado, acontecimentos e encomendas** (`rolo/eventos.js`), nos dois modos.

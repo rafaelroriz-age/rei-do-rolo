@@ -284,7 +284,7 @@ PILOTOS.resenha = (E, c, h) => { if (c.dep.livre && E.frame % (h > .5 ? 60 : 300
 PILOTOS.envelope = (E, c, h) => { if (E.frame === 30) { c.dep.lances[Math.round(h * 4)] = 3000 + Math.round(h * 1000); c.dep.fecha(); } };
 const toqueNome = (E, d, x, y) => toque(E, d, z => z.x === x && z.y === y), BOTAO = m => { const j = Object.keys(Tu.PROVAS).indexOf(m); return [5 + j % 3 * 83, 51 + (j / 3 | 0) * 27]; };
 test('Rolo: toda prova serve para vários: roda com três gravações, o bom ganha do ruim, e o código leva o resultado', () => {
-  for (const m of Object.keys(Tu.PROVAS)) {
+  for (const m of Object.keys(Tu.PROVAS).filter(m => !Tu.PROVAS[m].chapa)) {
     const corre = (h, outros, o = {}) => { const { E, d } = abre(null, o); let r; const turma = Tu.criaTurma(outros); E.enter(d.comAmigos.prova({ modo: m, semente: 77, carro: d.comAmigos.carroDe('r7', false), turma }, q => { r = q; return { draw() {} }; })); pilota(E, PILOTO[m], h, 30000, i => { if (i % 90 === 0) E.render(); }); assert.ok(r, m + ' não terminou'); return { ...r, trilho: turma.meu }; };
     const bom = corre(1, []), ruim = corre(m === 'a' ? .5 : m === 's' ? .3 : .4, [{ nome: 'Bom', cor: 'azul', trilho: bom.trilho, fim: bom }], { w: 512, h: 288 }); assert.ok(bom.trilho.a.length > 2 && !bom.fora, m); if (m === 'l') continue;
     const o = Tu.classifica(m, [{ id: 0, v: ruim.v ?? null, fora: ruim.fora }, { id: 1, v: bom.v }]); if (!['c', 'v', 'e', 'f'].includes(m)) assert.equal(o[0].id, 1, `${m} bom ${bom.v} ruim ${ruim.v}`); assert.ok(Tu.escreve(m, bom));
@@ -306,7 +306,7 @@ test('Rolo: classificação divide empate e põe quem não terminou no fim, sem 
 test('Rolo: sala online com quatro aparelhos: todas as provas, ao vivo, e todos veem o mesmo placar', async () => {
   const R = Sa.redeDeTeste(), J = [0, 1, 2, 3].map(i => abre(null, { ...(i % 2 ? { w: 512, h: 288 } : {}), disco: { 'rolo-opcoes': JSON.stringify({ nome: 'Ana' + (i > 2 ? 0 : i) }) } })); J.forEach(({ d }, i) => i ? d.comAmigos.entra('', R) : d.comAmigos.abreSala(R)); const tudo = async n => { while (n--) { for (const j of J) { const c = j.E.scene; if (j.m && j.prova === c) PILOTOS[PILOTO[j.m]](j.E, c, j.h); j.E.tick(); } if (n % 5 === 0) await espera0(); if (n % 97 === 0) for (const j of J) j.E.render(); } };
   await tudo(60); const S = J.map(j => j.d.comAmigos.sala), host = S[0]; assert.equal(host.s.j.length, 4); assert.deepEqual(S.map(s => s.eu).sort(), [0, 1, 2, 3]); assert.equal(new Set(host.s.j.map(j => j.nome)).size, 4); let viu = 0;
-  for (const m of Object.keys(Tu.PROVAS)) { host.escolhe({ modo: m, m: 'r7' }); assert.ok(host.comeca()); const n = host.s.corrida.n; await tudo(20); J.forEach((j, i) => { j.m = m; j.h = [1, .4, .8, .6][i]; j.prova = j.E.scene; assert.notEqual(j.E.scene.tipo, 'sala', m); assert.equal(j.E.scene.canPause, false); });
+  for (const m of Object.keys(Tu.PROVAS).filter(m => !Tu.PROVAS[m].chapa)) { host.escolhe({ modo: m, m: 'r7' }); assert.ok(host.comeca()); const n = host.s.corrida.n; await tudo(20); J.forEach((j, i) => { j.m = m; j.h = [1, .4, .8, .6][i]; j.prova = j.E.scene; assert.notEqual(j.E.scene.tipo, 'sala', m); assert.equal(j.E.scene.canPause, false); });
     for (let t = 0; t < 400 && host.s.corrida; t++) { await tudo(50); for (const s of S) for (const [i, q] of Object.entries(s.trilhos)) if (+i !== s.eu && q.a.length > 3) viu++; } assert.ok(!host.s.corrida, m + ' não fechou'); for (const j of J) j.m = null; await tudo(60); for (const j of J) { j.E.render(); assert.equal(j.E.scene.tipo, 'placar', m); assert.equal(j.d.comAmigos.sala.s.placar.n, n); assert.deepEqual(j.d.comAmigos.sala.s.placar.ordem, host.s.placar.ordem); assert.deepEqual(j.d.comAmigos.sala.s.j, host.s.j); } assert.ok(host.s.placar.ordem.filter(r => !r.fora).length >= 2, m + JSON.stringify(host.s.placar.ordem)); }
   assert.ok(viu > 500); host.copa(0); let k = 0; while (host.comeca()) { k++; for (const id of [...host.s.corrida.ids]) if (id && host.s.corrida) host.recebe(id, { v: 1000 + id }); host.resultado(host.s.corrida.n, { v: 500 }); await tudo(40); } assert.equal(k, 3); assert.ok(host.s.placar.fim); assert.equal(host.jogador(0).pontos, 30); for (const { d } of J) d.comAmigos.larga();
 });
@@ -522,3 +522,26 @@ test('Tuning: a loja prova, instala e tira', async () => {
   assert.deepEqual(c.pecas, ['k_asa_gt']); assert.equal(d.jogo.dinheiro, 20000 - R.precoPeca(R.PECAS.k_asa_gt));
   botao('Asa GT'); botao('Tirar'); assert.deepEqual(c.pecas, []);
 });
+
+const Ch = await import('../rolo/chapa.js');
+test('Moi Chapa Pro Max: os seis modos vão até o fim com robôs, sem número quebrado, e os robôs pontuam', () => {
+  assert.deepEqual(Tu.CHAPA, Object.keys(Ch.MODOS));
+  for (const modo of Tu.CHAPA) { const { E } = abre(null); let fim; E.enter(Ch.chapa(E, { modo, semente: 9, carro: { m: 'x8', pecas: [], defeitos: [], sabe: [] }, turma: null, op: {}, fim: r => { fim = r; return { draw() {} }; } })); const c = E.scene; assert.equal(c.bots.length, Ch.TURMA - 1);
+    for (let i = 0; i < 60 * 200 && !fim; i++) { E.input.press('up', true); E.input.press('a', i % 40 < 20); E.tick(); if (i % 600 === 0) for (const q of [c.me, ...c.bots]) assert.ok([q.x, q.y, q.z, q.a].every(Number.isFinite), modo); }
+    assert.ok(fim, modo + ' não acabou'); assert.ok(Number.isFinite(fim.v), modo); assert.ok(c.bots.some(b => c.pontos(b.id) > 0), modo + ' robôs sem pontos'); }
+});
+test('Moi Chapa Pro Max: manobra conta mortal e parafuso, e o chão some onde deve', () => {
+  assert.equal(Ch.manobra({ p: 0, r: 0, s: 0, t: 10 }).v, 0); const m = Ch.manobra({ p: -Math.PI * 2.1, r: 0, s: Math.PI * 2.1, t: 80 }); assert.ok(m.v > 500 && /Mortal/.test(m.nome) && /Parafuso/.test(m.nome), JSON.stringify(m));
+  assert.ok(Ch.piso('mz', 0, 0, 0, null, 0) > -1); assert.ok(Ch.piso('mz', 30, 0, 0, null, 0) < -50); assert.ok(Ch.piso('mz', 8, 0, 60 * 70, null, 0) < -50, 'disco encolhe');
+  assert.equal(Ch.piso('mc', 0, 0, 0, () => true, 0), 0); const buraco = Ch.hexEm(0, 0); assert.ok(buraco >= 0); assert.ok(Ch.piso('mc', 0, 0, 0, i => i !== buraco, 0) < -3);
+});
+test('Moi Chapa Pro Max online: dois aparelhos, robôs iguais nos dois, tiros e pancadas chegam e o placar fecha', async () => {
+  const R = Sa.redeDeTeste(), J = [0, 1].map(i => abre(null, { disco: { 'rolo-opcoes': JSON.stringify({ nome: 'Bia' + i }) } })); J[0].d.comAmigos.abreSala(R); J[1].d.comAmigos.entra('', R);
+  const tudo = async n => { while (n--) { for (const j of J) { const c = j.E.scene; if (c.tipo === 'chapa') { j.E.input.press('up', true); j.E.input.press('a', c.t % 40 < 20); } j.E.tick(); } if (n % 5 === 0) await espera0(); if (n % 97 === 0) for (const j of J) j.E.render(); } };
+  await tudo(60); const host = J[0].d.comAmigos.sala; assert.equal(host.s.j.length, 2);
+  for (const m of ['md', 'mb']) { host.escolhe({ modo: m, m: 'r7' }); assert.ok(host.comeca()); await tudo(30); const [a, b] = J.map(j => j.E.scene); assert.equal(a.tipo, 'chapa', m); assert.equal(b.tipo, 'chapa', m); assert.equal(a.bots.length, Ch.TURMA - 2); assert.deepEqual(a.bots.map(q => q.nome), b.bots.map(q => q.nome));
+    await tudo(60 * 25); const dist = Math.max(...a.bots.map((q, i) => Math.hypot(q.x - b.bots[i].x, q.z - b.bots[i].z))); assert.ok(dist < 3, m + ' robôs longe ' + dist); assert.ok(b.viuEventos > 0, m + ' sem eventos');
+    for (let t = 0; t < 300 && host.s.corrida; t++) await tudo(50); assert.ok(!host.s.corrida, m + ' não fechou'); await tudo(60); for (const j of J) { j.E.input.press('up', false); j.E.input.press('a', false); j.E.render(); assert.equal(j.E.scene.tipo, 'placar', m); assert.deepEqual(j.d.comAmigos.sala.s.placar.ordem, host.s.placar.ordem); } assert.equal(host.s.placar.ordem.length, 2); }
+  for (const { d } of J) d.comAmigos.larga();
+});
+test('Moi Chapa Pro Max: menu, treino com robôs e volta pelas telas, em pé e deitado', () => { for (const o of [{}, { w: 512, h: 288 }]) { const { E, d } = abre(null, o); E.enter(d.comAmigos()); passa(E, 2); toque(E, d, z => z.nome === 'Moi Chapa Pro Max'); assert.equal(E.scene.tipo, 'chapaMenu'); toque(E, d, z => /Batata/.test(z.nome || '')); toque(E, d, z => /Treinar/.test(z.nome || '')); assert.equal(E.scene.tipo, 'chapa'); for (let i = 0; i < 60 * 160 && E.scene.tipo === 'chapa'; i++) { E.input.press('up', true); E.tick(); if (i % 300 === 0) E.render(); } E.input.press('up', false); E.render(); assert.equal(E.scene.tipo, 'placar'); toque(E, d, z => /Outro/.test(z.nome || '')); assert.equal(E.scene.tipo, 'chapaMenu'); } });
